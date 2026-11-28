@@ -407,11 +407,7 @@ const deleteTitle = computed(() =>
             v-model:open="deleteOpen"
             :title="deleteTitle"
             description="Semua kelas dan keanggotaan siswa di periode ini ikut terhapus. Data siswa tetap ada."
-            :confirm-label="
-                deleting?.term
-                    ? `Hapus ${deleting.term.label}`
-                    : `Hapus ${deleting?.year.name}`
-            "
+            confirm-label="Hapus"
             destructive
             :processing="busy"
             @confirm="destroy"

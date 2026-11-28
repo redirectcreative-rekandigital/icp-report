@@ -150,8 +150,7 @@ const cellState = (field: Field) =>
     <Sheet v-model:open="open">
         <SheetContent
             :side="phone ? 'bottom' : 'right'"
-            class="flex h-full w-full flex-col gap-0 p-0 sm:max-w-md"
-            :class="phone && 'h-dvh'"
+            class="flex h-dvh w-full flex-col gap-0 p-0 sm:max-w-md"
             @interact-outside="onOutside"
         >
             <template v-if="row && result">

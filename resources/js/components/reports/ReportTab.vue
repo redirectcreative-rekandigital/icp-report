@@ -1,49 +1,55 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { useStorage } from '@vueuse/core';
 import {
-    ChevronDown,
+    AlertTriangle,
+    CheckCircle2,
     Download,
     Eye,
-    FileArchive,
-    FileText,
     Info,
+    Lock,
     Printer,
+    X,
 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import LevelBadge from '@/components/app/LevelBadge.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import BatchProgressDialog from '@/components/reports/BatchProgressDialog.vue';
-import PrintTipsDialog from '@/components/reports/PrintTipsDialog.vue';
+import PrintConfirmDialog from '@/components/reports/PrintConfirmDialog.vue';
 import type { BatchState, ReportStudent } from '@/components/reports/types';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { printPdf } from '@/composables/usePrintPdf';
+import {
+    downloadPdf,
+    printPdf,
+    useBusyKeys,
+    useReportPaper,
+} from '@/composables/usePrintPdf';
 import { formatScore } from '@/lib/cefr';
+import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 
 /** Tab "Rapor & Cetak" (PRD-05 §3, PRD-08 §5.4). */
 const props = defineProps<{
-    classroom: { id: number; name: string; status: 'draft' | 'final' };
+    classroom: {
+        id: number;
+        name: string;
+        status: 'draft' | 'final';
+        term: string;
+    };
     students: ReportStudent[];
     paperDefault: 'f4' | 'a4';
     runningBatch: BatchState | null;
 }>();
 
 // Last choice remembered per device; school default otherwise (PRD-05 §3.1).
-const paper = useStorage<'f4' | 'a4'>('report.paper.v2', props.paperDefault);
+const paper = useReportPaper(props.paperDefault);
 const selected = ref<number[]>([]);
 const printable = computed(() => props.students.filter((s) => s.printable));
 const skipped = computed(() => props.students.length - printable.value.length);
@@ -83,6 +89,56 @@ function runBatch(mode: 'merged' | 'zip', print: boolean): void {
     batchOpen.value = true;
 }
 
+/* ---------- confirmation before printing / bulk downloads ---------- */
+const confirmOpen = ref(false);
+const confirmAction = ref<'print' | 'download'>('print');
+const confirmStudent = ref<ReportStudent | null>(null);
+const downloadMode = ref<'merged' | 'zip'>('merged');
+const bulkCount = computed(() =>
+    selected.value.length ? selected.value.length : printable.value.length,
+);
+
+function askBulk(action: 'print' | 'download'): void {
+    confirmAction.value = action;
+    confirmStudent.value = null;
+    confirmOpen.value = true;
+}
+
+function askPrint(s: ReportStudent): void {
+    confirmAction.value = 'print';
+    confirmStudent.value = s;
+    confirmOpen.value = true;
+}
+
+/* ---------- per-student download / print: only the clicked button spins ---------- */
+const { busy, run } = useBusyKeys();
+
+function download(s: ReportStudent): void {
+    void run(`dl:${s.enrollment_id}`, async () => {
+        try {
+            await downloadPdf(pdfUrl(s.enrollment_id));
+            notify.success(`Rapor ${s.name} diunduh.`);
+        } catch (e) {
+            notify.error((e as Error).message);
+        }
+    });
+}
+
+function confirmed(): void {
+    const s = confirmStudent.value;
+
+    if (s) {
+        // The spinner starts only now, after the teacher confirmed.
+        void run(`pr:${s.enrollment_id}`, () =>
+            printPdf(pdfUrl(s.enrollment_id, true)),
+        );
+    } else if (confirmAction.value === 'print') {
+        runBatch('merged', true);
+    } else {
+        runBatch(downloadMode.value, false);
+    }
+}
+
 function continueBatch(): void {
     resume.value = resumeBanner.value;
     batchRequest.value = null;
@@ -107,6 +163,34 @@ function continueBatch(): void {
                 >Abaikan</Button
             >
         </span>
+    </div>
+
+    <!-- Class status banner -->
+    <div
+        v-if="classroom.status === 'final'"
+        class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-secondary/40 bg-status-above px-4 py-3 text-sm text-status-above-fg"
+        data-testid="report-status"
+    >
+        <CheckCircle2 class="size-4" />
+        <strong>Final</strong> • {{ printable.length }} dari
+        {{ students.length }} siswa siap cetak.
+    </div>
+    <div
+        v-else
+        class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-gold/50 bg-tag px-4 py-3 text-sm text-tag-foreground"
+        data-testid="report-status"
+    >
+        <AlertTriangle class="size-4" />
+        <span
+            ><strong>Draft</strong> • rapor bertanda DRAFT.
+            {{ printable.length }} dari {{ students.length }} siswa sudah
+            lengkap.</span
+        >
+        <Button size="sm" variant="outline" class="ml-auto" as-child>
+            <Link :href="`/kelas/${classroom.id}/nilai?finalkan=1`"
+                ><Lock /> Finalkan dulu</Link
+            >
+        </Button>
     </div>
 
     <!-- Action bar -->
@@ -137,36 +221,23 @@ function continueBatch(): void {
             </button>
         </div>
         <div class="ml-auto flex flex-wrap gap-2">
-            <DropdownMenu>
-                <DropdownMenuTrigger as-child>
-                    <Button
-                        variant="outline"
-                        data-tour="report-download-all"
-                        :disabled="!printable.length"
-                    >
-                        <Download />
-                        {{
-                            selected.length
-                                ? `Unduh terpilih (${selected.length})`
-                                : 'Unduh semua PDF'
-                        }}
-                        <ChevronDown />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    <DropdownMenuItem @click="runBatch('merged', false)"
-                        ><FileText /> Satu file PDF</DropdownMenuItem
-                    >
-                    <DropdownMenuItem @click="runBatch('zip', false)"
-                        ><FileArchive /> ZIP (satu PDF per
-                        siswa)</DropdownMenuItem
-                    >
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <Button
+                variant="outline"
+                data-tour="report-download-all"
+                :disabled="!printable.length"
+                @click="askBulk('download')"
+            >
+                <Download />
+                {{
+                    selected.length
+                        ? `Unduh terpilih (${selected.length})`
+                        : 'Unduh semua PDF'
+                }}
+            </Button>
             <Button
                 data-tour="report-print-all"
                 :disabled="!printable.length"
-                @click="runBatch('merged', true)"
+                @click="askBulk('print')"
             >
                 <Printer />
                 {{
@@ -176,6 +247,21 @@ function continueBatch(): void {
                 }}
             </Button>
         </div>
+    </div>
+
+    <!-- Selection bar: bulk actions apply to the ticked students only -->
+    <div
+        v-if="selected.length"
+        class="mb-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-accent px-3 py-2 text-sm"
+        data-testid="selection-bar"
+    >
+        <strong class="tabular-nums">{{ selected.length }} dipilih</strong>
+        <span class="text-muted-foreground"
+            >• Unduh & Cetak hanya untuk siswa terpilih</span
+        >
+        <Button variant="ghost" size="sm" class="ml-auto" @click="selected = []"
+            ><X /> Batal pilih</Button
+        >
     </div>
 
     <p v-if="skipped" class="mb-3 text-sm text-muted-foreground">
@@ -266,22 +352,26 @@ function continueBatch(): void {
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                as="a"
-                                :href="pdfUrl(s.enrollment_id)"
                                 :aria-label="`Unduh PDF ${s.name}`"
-                                ><Download
+                                :aria-busy="busy[`dl:${s.enrollment_id}`]"
+                                :disabled="busy[`dl:${s.enrollment_id}`]"
+                                @click="download(s)"
+                                ><Spinner
+                                    v-if="
+                                        busy[`dl:${s.enrollment_id}`]
+                                    " /><Download v-else
                             /></Button>
                             <Button
                                 variant="ghost"
                                 size="icon"
                                 :aria-label="`Cetak ${s.name}`"
-                                @click="
-                                    printPdf(
-                                        pdfUrl(s.enrollment_id, true),
-                                        paper,
-                                    )
-                                "
-                                ><Printer
+                                :aria-busy="busy[`pr:${s.enrollment_id}`]"
+                                :disabled="busy[`pr:${s.enrollment_id}`]"
+                                @click="askPrint(s)"
+                                ><Spinner
+                                    v-if="
+                                        busy[`pr:${s.enrollment_id}`]
+                                    " /><Printer v-else
                             /></Button>
                         </div>
                         <Tooltip v-else>
@@ -333,15 +423,22 @@ function continueBatch(): void {
                 <Button
                     size="sm"
                     variant="outline"
-                    as="a"
-                    :href="pdfUrl(s.enrollment_id)"
-                    ><Download /> PDF</Button
+                    :disabled="busy[`dl:${s.enrollment_id}`]"
+                    @click="download(s)"
+                    ><Spinner v-if="busy[`dl:${s.enrollment_id}`]" /><Download
+                        v-else
+                    />
+                    PDF</Button
                 >
                 <Button
                     size="sm"
                     variant="outline"
-                    @click="printPdf(pdfUrl(s.enrollment_id, true), paper)"
-                    ><Printer /> Cetak</Button
+                    :disabled="busy[`pr:${s.enrollment_id}`]"
+                    @click="askPrint(s)"
+                    ><Spinner v-if="busy[`pr:${s.enrollment_id}`]" /><Printer
+                        v-else
+                    />
+                    Cetak</Button
                 >
             </div>
         </li>
@@ -354,5 +451,15 @@ function continueBatch(): void {
         :resume="resume"
         @finished="selected = []"
     />
-    <PrintTipsDialog />
+    <PrintConfirmDialog
+        v-model:open="confirmOpen"
+        v-model:paper="paper"
+        v-model:mode="downloadMode"
+        :action="confirmAction"
+        :classroom="classroom"
+        :count="confirmStudent ? 1 : bulkCount"
+        :skipped="confirmStudent || selected.length ? 0 : skipped"
+        :student-name="confirmStudent?.name ?? null"
+        @confirm="confirmed"
+    />
 </template>

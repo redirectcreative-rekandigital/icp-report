@@ -547,7 +547,7 @@ usePageTour(() => 'siswa-profil');
             v-model:open="deleteOpen"
             :title="`Hapus ${student.name}?`"
             description="Data siswa dan keanggotaan kelasnya dihapus permanen."
-            :confirm-label="`Hapus ${student.name}`"
+            confirm-label="Hapus"
             destructive
             :processing="busy"
             @confirm="destroy"

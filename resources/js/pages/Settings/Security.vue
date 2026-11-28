@@ -35,6 +35,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { withPin } from '@/composables/usePinConfirm';
 import { resetTours } from '@/composables/useTour';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
+import { ALERT_BODY, ALERT_CONTENT, DIALOG_FOOTER } from '@/lib/dialog';
 import { formatDateTime } from '@/lib/format';
 import { notify } from '@/lib/notify';
 
@@ -298,17 +299,19 @@ function replayTours(): void {
         </div>
 
         <AlertDialog v-model:open="confirmRegenerate">
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle
-                        >Buat kode pemulihan baru?</AlertDialogTitle
-                    >
-                    <AlertDialogDescription>
-                        Kode pemulihan lama langsung tidak berlaku. Simpan kode
-                        baru yang akan ditampilkan.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
+            <AlertDialogContent :class="ALERT_CONTENT">
+                <div :class="ALERT_BODY">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle
+                            >Buat kode pemulihan baru?</AlertDialogTitle
+                        >
+                        <AlertDialogDescription>
+                            Kode pemulihan lama langsung tidak berlaku. Simpan
+                            kode baru yang akan ditampilkan.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                </div>
+                <AlertDialogFooter :class="DIALOG_FOOTER">
                     <AlertDialogCancel>Batal</AlertDialogCancel>
                     <AlertDialogAction @click="regenerate"
                         >Buat kode baru</AlertDialogAction

@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
 import { printPdf } from '@/composables/usePrintPdf';
 import { ApiError, http } from '@/lib/http';
+import { notify } from '@/lib/notify';
 
 /**
  * "Unduh semua PDF" / "Cetak semua" (PRD-05 §7.2): start → call /next until done →
@@ -38,6 +39,8 @@ const error = ref<string | null>(null);
 const startedAt = ref(0);
 const print = ref(false);
 let stopped = false;
+/** Each opening gets a new run number; an older loop that is still waiting stops instead of overwriting the new one. */
+let run = 0;
 
 const pct = computed(() =>
     state.value?.total
@@ -62,19 +65,31 @@ const slow = ref(false);
 let slowTimer: ReturnType<typeof setTimeout> | undefined;
 
 async function loop(): Promise<void> {
+    const mine = run;
     let retries = 0;
     startedAt.value = Date.now();
+    clearTimeout(slowTimer);
     slowTimer = setTimeout(() => (slow.value = true), 10000);
 
-    while (!stopped && state.value?.status === 'running') {
+    while (!stopped && mine === run && state.value?.status === 'running') {
         try {
-            state.value = await http.post<BatchState>(
+            const next = await http.post<BatchState>(
                 `/rapor/batch/${state.value.id}/next`,
                 undefined,
                 { silent: true }, // retried, then shown in the dialog
             );
+
+            if (mine !== run) {
+                return;
+            }
+
+            state.value = next;
             retries = 0;
         } catch (e) {
+            if (mine !== run) {
+                return;
+            }
+
             if (++retries > 3) {
                 error.value =
                     e instanceof ApiError
@@ -90,6 +105,10 @@ async function loop(): Promise<void> {
 
     clearTimeout(slowTimer);
 
+    if (mine !== run) {
+        return;
+    }
+
     if (state.value?.status === 'completed' && state.value.download_url) {
         finish(state.value.download_url);
     }
@@ -99,9 +118,10 @@ function finish(url: string): void {
     emit('finished');
 
     if (print.value) {
-        printPdf(`${url}?inline=1`, state.value!.paper);
+        printPdf(`${url}?inline=1`);
     } else {
         window.location.href = url; // attachment download, page stays
+        notify.success(`PDF ${state.value!.total} rapor siap diunduh.`);
     }
 }
 
@@ -112,16 +132,19 @@ watch(open, async (v) => {
         return;
     }
 
+    const mine = ++run;
     stopped = false;
     error.value = null;
     slow.value = false;
+    // Start from "Memulai…", never from the previous batch's result.
+    state.value = null;
     print.value = props.request?.print ?? false;
 
     if (props.resume) {
         state.value = props.resume;
     } else if (props.request) {
         try {
-            state.value = await http.post<BatchState>(
+            const started = await http.post<BatchState>(
                 `/kelas/${props.classroomId}/rapor/batch`,
                 {
                     paper: props.request.paper,
@@ -130,7 +153,17 @@ watch(open, async (v) => {
                 },
                 { silent: true },
             );
+
+            if (mine !== run) {
+                return;
+            }
+
+            state.value = started;
         } catch (e) {
+            if (mine !== run) {
+                return;
+            }
+
             error.value =
                 e instanceof ApiError
                     ? (e.body.message ?? 'Gagal memulai.')
@@ -177,6 +210,7 @@ async function cancel(): Promise<void> {
 <template>
     <ResponsiveDialog
         v-model:open="open"
+        size="wide"
         :title="
             print ? 'Menyiapkan cetak semua rapor' : 'Membuat PDF semua rapor'
         "
@@ -257,7 +291,14 @@ async function cancel(): Promise<void> {
             </p>
         </div>
 
+        <!-- Main action last: on phones it goes full width on top. -->
         <template #footer>
+            <Button
+                v-if="state?.status !== 'running'"
+                variant="ghost"
+                @click="open = false"
+                >Tutup</Button
+            >
             <Button
                 v-if="state?.failed.length || error"
                 variant="outline"
@@ -276,9 +317,7 @@ async function cancel(): Promise<void> {
                 <Button
                     v-if="!print && state.mode === 'merged'"
                     variant="outline"
-                    @click="
-                        printPdf(`${state.download_url}?inline=1`, state.paper)
-                    "
+                    @click="printPdf(`${state.download_url}?inline=1`)"
                 >
                     <Printer /> Cetak
                 </Button>
@@ -286,12 +325,6 @@ async function cancel(): Promise<void> {
                     ><Download /> Unduh</Button
                 >
             </template>
-            <Button
-                v-if="state?.status !== 'running'"
-                variant="ghost"
-                @click="open = false"
-                >Tutup</Button
-            >
         </template>
     </ResponsiveDialog>
 </template>

@@ -576,7 +576,7 @@ function runCopy(): void {
                     ? `${deleting.students} siswa akan dikeluarkan dari kelas ini (data siswa tetap ada).`
                     : 'Kelas ini belum memiliki siswa.'
             "
-            :confirm-label="`Hapus kelas ${deleting?.name ?? ''}`"
+            confirm-label="Hapus"
             destructive
             :processing="busy"
             @confirm="destroy"
@@ -584,10 +584,11 @@ function runCopy(): void {
 
         <ResponsiveDialog
             v-model:open="copyOpen"
+            size="wide"
             title="Salin kelas dari periode lain"
             :description="`Tujuan: ${term.label}`"
         >
-            <div class="grid max-h-[60vh] gap-4 overflow-y-auto pb-1">
+            <div class="grid gap-4 pb-1">
                 <div class="grid gap-1.5">
                     <Label for="source">Periode sumber</Label>
                     <NativeSelect

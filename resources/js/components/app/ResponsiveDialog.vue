@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core';
 import TourIconButton from '@/components/app/TourIconButton.vue';
 import {
     Dialog,
@@ -10,21 +9,17 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
-    Drawer,
-    DrawerContent,
-    DrawerDescription,
-    DrawerFooter,
-    DrawerHeader,
-    DrawerTitle,
-} from '@/components/ui/drawer';
-import {
     isTourActive,
     isTourEvent,
     useDialogTour,
 } from '@/composables/useTour';
+import { DIALOG_FOOTER } from '@/lib/dialog';
 import type { TourId } from '@/tours/types';
 
-/** Dialog on ≥ 768 px, bottom sheet below (PRD-08 §3). */
+/**
+ * Centred card on every screen size (phones too: no bottom sheet). Title and buttons stay
+ * visible; only the body scrolls, so long lists never push the buttons off screen.
+ */
 const props = withDefaults(
     defineProps<{
         title: string;
@@ -34,12 +29,13 @@ const props = withDefaults(
         tour?: TourId;
         /** False while the dialog content is still loading: the tutorial waits for it. */
         tourReady?: boolean;
+        /** "wide" (560 px) for dense dialogs; default 448 px. Phones: full width minus margin. */
+        size?: 'default' | 'wide';
     }>(),
-    { tourReady: true },
+    { tourReady: true, size: 'default' },
 );
 
 const open = defineModel<boolean>('open', { required: true });
-const isDesktop = useMediaQuery('(min-width: 768px)');
 
 useDialogTour(
     () => props.tour,
@@ -61,13 +57,15 @@ function onEscape(e: Event) {
 </script>
 
 <template>
-    <Dialog v-if="isDesktop" v-model:open="open">
+    <Dialog v-model:open="open">
         <DialogContent
-            class="sm:max-w-md"
+            class="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0"
+            :class="size === 'wide' ? 'sm:max-w-[560px]' : 'sm:max-w-md'"
+            :show-close-button="dismissible !== false"
             @interact-outside="onOutside"
             @escape-key-down="onEscape"
         >
-            <DialogHeader>
+            <DialogHeader class="shrink-0 px-5 pt-5 pb-3 sm:px-6 sm:pt-6">
                 <div class="flex items-center gap-1 pr-6">
                     <DialogTitle>{{ title }}</DialogTitle>
                     <TourIconButton v-if="tour" :tour="tour" class="-my-1" />
@@ -76,33 +74,18 @@ function onEscape(e: Event) {
                     description
                 }}</DialogDescription>
             </DialogHeader>
-            <slot />
-            <DialogFooter v-if="$slots.footer">
+            <div
+                class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 sm:px-6"
+                data-slot="dialog-body"
+            >
+                <slot />
+            </div>
+            <DialogFooter
+                v-if="$slots.footer"
+                :class="['shrink-0 border-t px-5 py-3 sm:px-6', DIALOG_FOOTER]"
+            >
                 <slot name="footer" />
             </DialogFooter>
         </DialogContent>
     </Dialog>
-    <Drawer v-else v-model:open="open" :dismissible="dismissible !== false">
-        <DrawerContent
-            class="pb-[env(safe-area-inset-bottom)]"
-            @interact-outside="onOutside"
-            @escape-key-down="onEscape"
-        >
-            <DrawerHeader class="text-left">
-                <div class="flex items-center gap-1">
-                    <DrawerTitle>{{ title }}</DrawerTitle>
-                    <TourIconButton v-if="tour" :tour="tour" class="-my-1" />
-                </div>
-                <DrawerDescription v-if="description">{{
-                    description
-                }}</DrawerDescription>
-            </DrawerHeader>
-            <div class="px-4">
-                <slot />
-            </div>
-            <DrawerFooter v-if="$slots.footer">
-                <slot name="footer" />
-            </DrawerFooter>
-        </DrawerContent>
-    </Drawer>
 </template>

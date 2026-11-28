@@ -157,7 +157,7 @@ export const tours: Record<TourId, TourDef> = {
             {
                 anchor: 'report-download-all',
                 title: 'Unduh semua',
-                text: 'Satu file PDF gabungan, atau ZIP berisi satu PDF per siswa.',
+                text: 'Pilih satu file PDF gabungan atau ZIP berisi satu PDF per siswa di jendela konfirmasi.',
             },
             {
                 anchor: 'report-print-all',

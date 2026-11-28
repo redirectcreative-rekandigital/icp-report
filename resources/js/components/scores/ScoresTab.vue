@@ -12,7 +12,7 @@ import {
     Undo2,
     Users,
 } from 'lucide-vue-next';
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LevelBadge from '@/components/app/LevelBadge.vue';
@@ -263,6 +263,22 @@ function applyPaste(plan: { cells: PasteCell[]; invalid: number }): void {
 const panelRow = ref<ScoreRow | null>(null);
 const finalizeOpen = ref(false);
 const unfinalizeOpen = ref(false);
+
+// "Finalkan dulu" from the Rapor tab / print confirmation lands here with ?finalkan=1.
+onMounted(() => {
+    const url = new URL(window.location.href);
+
+    if (url.searchParams.get('finalkan') !== '1') {
+        return;
+    }
+
+    url.searchParams.delete('finalkan');
+    window.history.replaceState(window.history.state, '', url);
+
+    if (!locked.value && rows.value.length) {
+        finalizeOpen.value = true;
+    }
+});
 
 function openPanel(row: ScoreRow): void {
     panelRow.value = row;

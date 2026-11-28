@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { onKeyStroke, useElementSize, useStorage } from '@vueuse/core';
+import { onKeyStroke, useElementSize } from '@vueuse/core';
 import {
     ArrowLeft,
     ChevronLeft,
@@ -14,10 +14,15 @@ import {
 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import TourButton from '@/components/app/TourButton.vue';
-import PrintTipsDialog from '@/components/reports/PrintTipsDialog.vue';
+import PrintConfirmDialog from '@/components/reports/PrintConfirmDialog.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { printPdf } from '@/composables/usePrintPdf';
+import {
+    downloadPdf,
+    printPdf,
+    useBusyKeys,
+    useReportPaper,
+} from '@/composables/usePrintPdf';
 import { usePageTour } from '@/composables/useTour';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateTime } from '@/lib/format';
@@ -45,7 +50,8 @@ const props = defineProps<{
     snapshotAt: string | null;
 }>();
 
-const paper = useStorage<'f4' | 'a4'>('report.paper', props.paperDefault);
+const paper = useReportPaper(props.paperDefault);
+const printOpen = ref(false);
 const zoom = ref(1);
 const loading = ref(true);
 const box = ref<HTMLElement | null>(null);
@@ -75,6 +81,24 @@ function go(id: number | null): void {
 
 onKeyStroke(['[', ']'], (e) => go(e.key === '[' ? props.prevId : props.nextId));
 
+const { busy, run } = useBusyKeys();
+
+function download(): void {
+    void run('dl', async () => {
+        try {
+            await downloadPdf(pdfUrl.value);
+            notify.success(`Rapor ${props.student.name} diunduh.`);
+        } catch (e) {
+            notify.error((e as Error).message);
+        }
+    });
+}
+
+/** The spinner starts after the print confirmation and stops once the print dialog is open. */
+function print(): void {
+    void run('pr', () => printPdf(`${pdfUrl.value}&inline=1`));
+}
+
 const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 const sharing = ref(false);
 
@@ -98,7 +122,9 @@ async function share(): Promise<void> {
         }
     } catch (e) {
         if ((e as Error).name !== 'AbortError') {
-            notify.error('PDF tidak dapat dibagikan. Gunakan tombol Unduh PDF.');
+            notify.error(
+                'PDF tidak dapat dibagikan. Gunakan tombol Unduh PDF.',
+            );
         }
     } finally {
         sharing.value = false;
@@ -219,16 +245,18 @@ usePageTour(() => 'rapor-preview');
                     variant="outline"
                     size="sm"
                     class="hidden md:inline-flex"
-                    @click="printPdf(`${pdfUrl}&inline=1`, paper)"
-                    ><Printer /> Cetak</Button
+                    :disabled="busy.pr"
+                    @click="printOpen = true"
+                    ><Spinner v-if="busy.pr" /><Printer v-else /> Cetak</Button
                 >
                 <Button
                     size="sm"
                     data-tour="preview-actions"
                     class="hidden md:inline-flex"
-                    as="a"
-                    :href="pdfUrl"
-                    ><Download /> Unduh PDF</Button
+                    :disabled="busy.dl"
+                    @click="download"
+                    ><Spinner v-if="busy.dl" /><Download v-else /> Unduh
+                    PDF</Button
                 >
             </div>
         </div>
@@ -286,12 +314,15 @@ usePageTour(() => 'rapor-preview');
             data-tour="preview-actions-mobile"
             class="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-3 gap-2 border-t bg-card p-2 md:hidden"
         >
-            <Button size="sm" as="a" :href="pdfUrl"><Download /> PDF</Button>
+            <Button size="sm" :disabled="busy.dl" @click="download"
+                ><Spinner v-if="busy.dl" /><Download v-else /> PDF</Button
+            >
             <Button
                 size="sm"
                 variant="outline"
-                @click="printPdf(`${pdfUrl}&inline=1`, paper)"
-                ><Printer /> Cetak</Button
+                :disabled="busy.pr"
+                @click="printOpen = true"
+                ><Spinner v-if="busy.pr" /><Printer v-else /> Cetak</Button
             >
             <Button
                 v-if="canShare"
@@ -310,6 +341,14 @@ usePageTour(() => 'rapor-preview');
                 >Berikutnya <ChevronRight
             /></Button>
         </div>
-        <PrintTipsDialog />
+        <PrintConfirmDialog
+            v-model:open="printOpen"
+            v-model:paper="paper"
+            action="print"
+            :classroom="classroom"
+            :count="1"
+            :student-name="student.name"
+            @confirm="print"
+        />
     </AppLayout>
 </template>

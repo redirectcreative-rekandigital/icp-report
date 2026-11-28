@@ -74,6 +74,7 @@ function finalize(): void {
 <template>
     <ResponsiveDialog
         v-model:open="open"
+        size="wide"
         :title="`Finalkan kelas ${classroom.name}`"
         tour="flow-finalkan"
         :tour-ready="!loading && incomplete !== null"
@@ -91,9 +92,7 @@ function finalize(): void {
                 <AlertTriangle class="mt-0.5 size-4 shrink-0" />
                 {{ incomplete.length }} siswa belum lengkap:
             </p>
-            <ul
-                class="max-h-64 divide-y overflow-y-auto rounded-lg border text-sm"
-            >
+            <ul class="divide-y rounded-lg border text-sm">
                 <li
                     v-for="m in incomplete"
                     :key="m.enrollment_id"

@@ -359,7 +359,7 @@ function destroy(): void {
             v-model:open="deleteOpen"
             :title="`Hapus dokumen “${deleting?.title}”?`"
             description="File akan dihapus permanen."
-            :confirm-label="`Hapus ${deleting?.title ?? ''}`"
+            confirm-label="Hapus"
             destructive
             @confirm="destroy"
         />
