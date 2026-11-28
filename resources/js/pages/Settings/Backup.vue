@@ -161,6 +161,12 @@ function restore(): void {
                                 form.confirm !== 'PULIHKAN' ||
                                 form.processing
                             "
+                            :title="
+                                !form.processing &&
+                                (!form.file || form.confirm !== 'PULIHKAN')
+                                    ? 'Pilih file cadangan dan ketik PULIHKAN.'
+                                    : undefined
+                            "
                         >
                             <Spinner v-if="form.processing" />
                             {{

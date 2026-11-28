@@ -97,16 +97,20 @@ function finalize(): void {
                 <li
                     v-for="m in incomplete"
                     :key="m.enrollment_id"
-                    class="flex items-center gap-2 px-3 py-2"
+                    class="flex items-center gap-2 px-3 py-1.5"
+                    :title="`Belum diisi: ${m.missing.join(', ')}`"
                 >
-                    <span class="min-w-0 flex-1 truncate"
-                        ><strong>{{ m.name }}</strong> ({{
-                            m.missing.join(', ')
-                        }})</span
+                    <strong class="min-w-0 flex-1 truncate">{{
+                        m.name
+                    }}</strong>
+                    <span
+                        class="shrink-0 text-xs text-muted-foreground tabular-nums"
+                        >{{ m.missing.length }} belum</span
                     >
                     <Button
                         size="sm"
                         variant="ghost"
+                        class="shrink-0"
                         @click="emit('jump', m.enrollment_id)"
                         >Lompat <ArrowRight
                     /></Button>
@@ -155,6 +159,11 @@ function finalize(): void {
             <Button
                 variant="destructive"
                 data-tour="fin-submit"
+                :title="
+                    !busy && (!incomplete || incomplete.length > 0 || !checked)
+                        ? 'Lengkapi nilai semua siswa dan centang konfirmasi dulu.'
+                        : undefined
+                "
                 :disabled="
                     !incomplete ||
                     incomplete.length > 0 ||

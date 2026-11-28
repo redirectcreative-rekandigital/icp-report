@@ -63,6 +63,11 @@ function submit(): void {
                 form="unfinalize-form"
                 variant="destructive"
                 :disabled="form.reason.trim().length < 10 || form.processing"
+                :title="
+                    !form.processing && form.reason.trim().length < 10
+                        ? 'Tulis alasan minimal 10 karakter.'
+                        : undefined
+                "
             >
                 <Spinner v-if="form.processing" /> Batalkan Finalisasi
             </Button>

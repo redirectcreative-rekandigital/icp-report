@@ -394,6 +394,9 @@ defineExpose({ pendingCount: autosave.pendingCount });
                 size="sm"
                 variant="destructive"
                 data-tour="finalize-btn"
+                :title="
+                    rows.length ? undefined : 'Belum ada siswa di kelas ini.'
+                "
                 :disabled="!rows.length"
                 @click="finalizeOpen = true"
                 ><Lock /> Finalkan</Button
