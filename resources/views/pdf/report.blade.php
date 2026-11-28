@@ -20,6 +20,8 @@
     $g = max(1, ($paper === 'f4' ? 1.16 : 1.1) - $tight * 0.014);
     $white = ($r['header_style'] ?? 'color') === 'white';
     // Kop text: ~15% larger with wider letter spacing; both ease off at wide margins so the lines never wrap.
+    // Signature room: two extra text lines (font × line-height 1.25, pt → mm) between the role and the name.
+    $sigSpace += 2 * 6.8 * $k * $g * 1.25 * 0.3528;
     $kk = $k * max(.95, 1.15 - $tight * .025);
     $ls = max(.3, 1 - $tight * .09);
     $pdf = $pdf ?? true;
