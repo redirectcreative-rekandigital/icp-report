@@ -26,3 +26,10 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Local stray files (not part of the app)
+/gcapi.dll
+/service.conf.lock
+/system.conf.lock
+/National-Geographic.webp
+/revisi.md
