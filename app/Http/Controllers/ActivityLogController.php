@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Services\ActivityLogger;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -64,6 +67,20 @@ class ActivityLogController extends Controller
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Clears the whole log; one entry recording the clear-out is kept as the audit trail. */
+    public function destroy(ActivityLogger $logger): RedirectResponse
+    {
+        $count = DB::transaction(function () use ($logger) {
+            $count = ActivityLog::query()->count();
+            ActivityLog::query()->delete();
+            $logger->log('log.cleared', 'data', "Semua log aktivitas dihapus ({$count} entri).");
+
+            return $count;
+        });
+
+        return redirect()->route('log.index')->with('success', "{$count} entri log dihapus.");
     }
 
     /** @return array{from: ?string, to: ?string, category: ?string, q: ?string} */

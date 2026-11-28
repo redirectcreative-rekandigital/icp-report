@@ -15,6 +15,7 @@ const tabs: { label: string; href: string; soon?: string }[] = [
     { label: 'Rapor', href: '/pengaturan/rapor' },
     { label: 'Penilaian', href: '/pengaturan/penilaian' },
     { label: 'Deskriptor', href: '/pengaturan/deskriptor' },
+    { label: 'Portal Orang Tua', href: '/pengaturan/portal' },
     { label: 'Keamanan', href: '/pengaturan/keamanan' },
     { label: 'Cadangan', href: '/pengaturan/cadangan' },
 ];

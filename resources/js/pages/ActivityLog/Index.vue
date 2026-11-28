@@ -7,9 +7,11 @@ import {
     Download,
     History,
     Search,
+    Trash2,
     X,
 } from 'lucide-vue-next';
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { withPin } from '@/composables/usePinConfirm';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -82,6 +85,22 @@ const exportUrl = computed(
         new URLSearchParams(query.value as Record<string, string>).toString(),
 );
 
+const clearOpen = ref(false);
+const clearing = ref(false);
+
+function clearAll(): void {
+    void withPin(() => {
+        clearing.value = true;
+        router.delete('/log', {
+            preserveScroll: true,
+            onFinish: () => {
+                clearing.value = false;
+                clearOpen.value = false;
+            },
+        });
+    });
+}
+
 function reset(): void {
     Object.assign(f, { from: '', to: '', category: '', q: '' });
 }
@@ -111,7 +130,25 @@ const badge: Record<string, string> = {
             >
                 <Download /> Ekspor CSV
             </Button>
+            <Button
+                variant="outline"
+                class="text-destructive hover:text-destructive"
+                :disabled="!logs.total"
+                @click="clearOpen = true"
+            >
+                <Trash2 /> Hapus semua log
+            </Button>
         </PageHeader>
+
+        <ConfirmDialog
+            v-model:open="clearOpen"
+            title="Hapus semua log aktivitas?"
+            :description="`Seluruh ${logs.total.toLocaleString('id-ID')} entri log akan dihapus permanen dan tidak bisa dikembalikan. Ekspor CSV dulu bila perlu arsip. Satu catatan penghapusan akan tetap disimpan.`"
+            confirm-label="Hapus semua log"
+            destructive
+            :processing="clearing"
+            @confirm="clearAll"
+        />
 
         <Card data-tour="log-filters" class="mb-4 p-4">
             <div

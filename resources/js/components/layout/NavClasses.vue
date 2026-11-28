@@ -37,7 +37,11 @@ const activeClassId = computed(() => {
 const groups = computed(() => {
     const q = query.value.trim().toLowerCase();
     const filtered = q
-        ? classes.value.filter((c) => c.name.toLowerCase().includes(q))
+        ? classes.value.filter(
+              (c) =>
+                  c.name.toLowerCase().includes(q) ||
+                  (c.homeroomTeacher ?? '').toLowerCase().includes(q),
+          )
         : classes.value;
 
     return [3, 4, 5, 6]
@@ -191,12 +195,20 @@ const collapsedIconMode = computed(
                                                         ? 'page'
                                                         : undefined
                                                 "
-                                                class="flex w-full items-center justify-between text-[15px]"
+                                                class="flex w-full min-w-0 items-center gap-2 text-[15px]"
                                             >
-                                                <span>{{ c.name }}</span>
+                                                <span class="shrink-0">{{
+                                                    c.name
+                                                }}</span>
+                                                <span
+                                                    class="min-w-0 flex-1 truncate text-xs text-sidebar-muted"
+                                                    >{{
+                                                        c.homeroomTeacher
+                                                    }}</span
+                                                >
                                                 <span
                                                     v-if="c.status === 'final'"
-                                                    class="flex items-center gap-1 text-xs text-sidebar-muted"
+                                                    class="flex shrink-0 items-center gap-1 text-xs text-sidebar-muted"
                                                 >
                                                     <Lock class="size-3" />
                                                     Final
@@ -206,7 +218,7 @@ const collapsedIconMode = computed(
                                                         c.total > 0 &&
                                                         c.complete === c.total
                                                     "
-                                                    class="flex items-center gap-1 text-xs text-sidebar-muted"
+                                                    class="flex shrink-0 items-center gap-1 text-xs text-sidebar-muted"
                                                 >
                                                     <Check
                                                         class="size-3 text-sidebar-primary"
@@ -217,7 +229,7 @@ const collapsedIconMode = computed(
                                                 </span>
                                                 <span
                                                     v-else
-                                                    class="text-xs text-sidebar-muted tabular-nums"
+                                                    class="shrink-0 text-xs text-sidebar-muted tabular-nums"
                                                 >
                                                     {{ c.complete }}/{{
                                                         c.total

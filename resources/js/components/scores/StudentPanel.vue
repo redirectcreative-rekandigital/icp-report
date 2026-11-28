@@ -165,8 +165,13 @@ const cellState = (field: Field) =>
                         />
                     </div>
                     <SheetDescription
-                        >NIPD {{ row.nipd }} • Kelas {{ classroom.name }} •
-                        {{ position }}/{{ count }}</SheetDescription
+                        >NIPD {{ row.nipd
+                        }}<template v-if="row.nisn">
+                            • NISN {{ row.nisn }}</template
+                        >
+                        • Kelas {{ classroom.name }} • {{ position }}/{{
+                            count
+                        }}</SheetDescription
                     >
                 </SheetHeader>
 

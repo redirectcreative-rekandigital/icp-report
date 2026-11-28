@@ -50,6 +50,7 @@ class ScoreService
                 'roll_no' => $e->roll_no,
                 'student_id' => $e->student_id,
                 'nipd' => $e->student->nipd,
+                'nisn' => $e->student->nisn,
                 'name' => $e->student->name,
                 'is_active' => $e->student->is_active,
                 ...$this->scorePayload($e->score),

@@ -18,6 +18,7 @@ export type ScoreRow = {
     roll_no: number;
     student_id: number;
     nipd: string;
+    nisn?: string | null;
     name: string;
     is_active: boolean;
     scores: Record<Skill, number | null>;

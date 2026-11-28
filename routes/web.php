@@ -8,6 +8,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\ParentPortalController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\PinController;
 use App\Http\Controllers\RecoveryController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScoreController;
 use App\Http\Controllers\Settings\BackupController;
 use App\Http\Controllers\Settings\DescriptorSettingsController;
+use App\Http\Controllers\Settings\PortalSettingsController;
 use App\Http\Controllers\Settings\ReportSettingsController;
 use App\Http\Controllers\Settings\SchoolSettingsController;
 use App\Http\Controllers\Settings\ScoringSettingsController;
@@ -39,6 +41,12 @@ Route::get('/pin', [PinController::class, 'show'])->name('pin.show');
 Route::post('/pin', [PinController::class, 'verify'])->name('pin.verify');
 Route::get('/pin/recover', [RecoveryController::class, 'show'])->name('pin.recover');
 Route::post('/pin/recover', [RecoveryController::class, 'store'])->name('pin.recover.store');
+
+// Portal orang tua: publik, hanya hasil kelas Final.
+Route::get('/hasil', [ParentPortalController::class, 'show'])->name('portal.show');
+Route::post('/hasil', [ParentPortalController::class, 'search'])->middleware('throttle:10,1')->name('portal.search');
+Route::get('/hasil/rapor/{enrollment}', [ParentPortalController::class, 'pdf'])->middleware('throttle:20,1')->name('portal.pdf');
+Route::post('/hasil/keluar', [ParentPortalController::class, 'leave'])->name('portal.leave');
 
 Route::get('/media/logo/{slot}', [MediaController::class, 'logo'])
     ->whereIn('slot', ['school', 'second', 'partner'])
@@ -71,6 +79,9 @@ Route::middleware('pin.verified')->group(function () {
         Route::post('/pengaturan/keamanan/kode-pemulihan', [SecuritySettingsController::class, 'regenerateRecoveryCode'])->name('settings.security.recovery');
     });
 
+    Route::get('/pengaturan/portal', [PortalSettingsController::class, 'edit'])->name('settings.portal');
+    Route::put('/pengaturan/portal', [PortalSettingsController::class, 'update'])->name('settings.portal.update');
+
     // Log aktivitas
     Route::get('/log', [ActivityLogController::class, 'index'])->name('log.index');
     Route::get('/log/ekspor', [ActivityLogController::class, 'export'])->name('log.export');
@@ -100,6 +111,7 @@ Route::middleware('pin.verified')->group(function () {
         Route::delete('/periode/tahun/{year}', [PeriodController::class, 'destroyYear'])->name('periods.years.destroy');
         Route::delete('/data-kelas/{classroom}', [TermClassroomController::class, 'destroy'])->name('periods.classes.destroy');
         Route::delete('/siswa/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
+        Route::delete('/log', [ActivityLogController::class, 'destroy'])->name('log.destroy');
 
         // Finalisasi & pembatalan (PRD-04 §6)
         Route::post('/kelas/{classroom}/finalkan', [ScoreController::class, 'finalize'])->name('classes.finalize');

@@ -27,6 +27,7 @@ class Settings
         'school_logo_path' => null,
         'session_idle_minutes' => 60,
         'show_documents_menu' => true,
+        'parent_portal_enabled' => false,
         'active_term_id' => null,
         'pin_hash' => null,
         'recovery_code_hash' => null,

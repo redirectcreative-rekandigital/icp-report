@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ActivityLog;
+use App\Services\ActivityLogger;
 use App\Services\PinService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -76,4 +77,20 @@ it('validates the idle timeout range', function () {
     $this->withPinSession()->put('/pengaturan/keamanan/sesi', ['idle_minutes' => 90])->assertSessionHasNoErrors();
 
     expect($this->settings()->idleMinutes())->toBe(90);
+});
+
+it('clears the whole activity log behind a recent PIN and keeps one audit entry', function () {
+    $logger = app(ActivityLogger::class);
+    foreach (range(1, 3) as $i) {
+        $logger->log('test.entry', 'data', "Entri {$i}");
+    }
+
+    $this->withPinSession(confirmedAgo: 6 * 60)->deleteJson('/log')->assertStatus(428);
+    expect(ActivityLog::count())->toBeGreaterThanOrEqual(3);
+
+    $before = ActivityLog::count();
+    $this->withPinSession(confirmedAgo: 60)->delete('/log')->assertRedirect('/log')->assertSessionHas('success', "{$before} entri log dihapus.");
+
+    expect(ActivityLog::count())->toBe(1)
+        ->and(ActivityLog::first()->action)->toBe('log.cleared');
 });
