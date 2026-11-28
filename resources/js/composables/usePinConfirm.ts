@@ -59,7 +59,9 @@ export async function requirePin(
     description = 'Tindakan ini memerlukan PIN sekolah.',
 ): Promise<boolean> {
     try {
-        const { recent } = await http.get<{ recent: boolean }>('/pin/recent');
+        const { recent } = await http.get<{ recent: boolean }>('/pin/recent', {
+            silent: true,
+        });
 
         if (recent) {
             return true;

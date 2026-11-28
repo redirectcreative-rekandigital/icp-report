@@ -50,6 +50,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => fn () => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
+                'warning' => $request->session()->get('warning'), // partly done: some rows/items skipped
+                'info' => $request->session()->get('info'),       // nothing went wrong, but nothing changed either
                 'pinConfirmRequired' => (bool) $request->session()->get('pin_confirm_required'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

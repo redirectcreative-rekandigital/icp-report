@@ -42,7 +42,7 @@ class LineChartRenderer
         // Plot area
         $left = 36 * $k;
         $right = $W - 14 * $k;
-        $top = 28 * $k; // room for the value label above a 25
+        $top = 14 * $k; // room for a point at 25
         $bottom = $H - 30 * $k;
         $min = ScoringConfig::MIN;
         $max = ScoringConfig::MAX;
@@ -52,11 +52,11 @@ class LineChartRenderer
         imagesetthickness($img, 1 * $k);
         foreach ([5, 10, 15, 20, 25] as $tick) {
             imageline($img, (int) $left, (int) $y($tick), (int) $right, (int) $y($tick), $tick === 5 ? $axis : $grid);
-            $label((string) $tick, 10, $left - 7 * $k, $y($tick) + 4 * $k, $text, false, true);
+            $label((string) $tick, 11, $left - 7 * $k, $y($tick) + 4 * $k, $text, false, true);
         }
         imageline($img, (int) $left, (int) $top, (int) $left, (int) $bottom, $axis);
         foreach (self::SKILLS as $i => $s) {
-            $label($s, 10.5, $x($i), $bottom + 18 * $k, $text, true);
+            $label($s, 12, $x($i), $bottom + 20 * $k, $text, true);
         }
 
         $pts = [];
@@ -65,7 +65,7 @@ class LineChartRenderer
                 $pts[$i] = [$x($i), $y((float) $v), (float) $v];
             }
         }
-        imagesetthickness($img, 3 * $k);
+        imagesetthickness($img, 5 * $k); // thick profile line
         $prev = null;
         foreach ($pts as $p) {
             if ($prev) {
@@ -73,12 +73,10 @@ class LineChartRenderer
             }
             $prev = $p;
         }
-        foreach ($pts as $i => [$px, $py, $v]) {
-            imagefilledellipse($img, (int) $px, (int) $py, 15 * $k, 15 * $k, $line);
-            imagefilledellipse($img, (int) $px, (int) $py, 10 * $k, 10 * $k, $rgb($pointHex[$i] ?? $lineHex));
-            $txt = rtrim(rtrim(number_format($v, 1, '.', ''), '0'), '.');
-            $ty = $py - 11 * $k;
-            $label($txt, 11, $px, $ty, $text, true);
+        // Points only: the scores themselves are in the skills table next to the chart.
+        foreach ($pts as $i => [$px, $py]) {
+            imagefilledellipse($img, (int) $px, (int) $py, 20 * $k, 20 * $k, $line);
+            imagefilledellipse($img, (int) $px, (int) $py, 13 * $k, 13 * $k, $rgb($pointHex[$i] ?? $lineHex));
         }
 
         $out = imagecreatetruecolor($w, $h);

@@ -114,6 +114,23 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response; // the "belum dipasang" page must not be replaced
             }
 
+            // Inside the app (an Inertia visit) the user stays on the page and gets an error toast instead.
+            // Validation (422), the lockout/business rules and 419 have their own handling.
+            $inApp = [
+                403 => 'Aksi ini tidak diizinkan.',
+                404 => 'Halaman atau data tidak ditemukan.',
+                413 => 'File terlalu besar.',
+                429 => 'Terlalu banyak permintaan. Coba lagi sebentar lagi.',
+                500 => 'Terjadi kesalahan di server. Coba lagi. Bila berulang, laporkan kode '.app('error.ref').'.',
+                503 => 'Aplikasi sedang dalam pemeliharaan.',
+            ];
+            // hasSession(): an unknown URL fails before the web middleware, so there is no session to flash into.
+            if ($request->header('X-Inertia') && isset($inApp[$status]) && $request->hasSession()) {
+                $custom = $e instanceof HttpExceptionInterface && $status === 403 && $e->getMessage() !== '' ? $e->getMessage() : null;
+
+                return back()->with('error', $custom ?? $inApp[$status]);
+            }
+
             if (! app()->hasDebugModeEnabled() && in_array($status, [403, 404, 500, 503], true) && ! $request->expectsJson()) {
                 return Inertia::render('Error', ['status' => $status, 'errorRef' => app('error.ref')])
                     ->toResponse($request)

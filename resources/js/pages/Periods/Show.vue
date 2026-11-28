@@ -249,6 +249,7 @@ async function fetchPlan(all = false): Promise<PlanRow[]> {
             with_students: copy.value.withStudents,
             all,
         },
+        { silent: true },
     );
 
     return rows;

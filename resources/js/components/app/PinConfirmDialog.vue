@@ -33,9 +33,13 @@ async function submit(pin: string): Promise<void> {
 
     try {
         // A locked session re-verifies via POST /pin; otherwise confirm within the live session.
-        await http.post(state.mode === 'session' ? '/pin' : '/pin/confirm', {
-            pin,
-        });
+        await http.post(
+            state.mode === 'session' ? '/pin' : '/pin/confirm',
+            {
+                pin,
+            },
+            { silent: true },
+        );
         success.value = true;
         setTimeout(() => {
             settlePinDialog(true);

@@ -392,6 +392,7 @@ defineExpose({ pendingCount: autosave.pendingCount });
             <Button
                 v-if="!locked"
                 size="sm"
+                variant="destructive"
                 data-tour="finalize-btn"
                 :disabled="!rows.length"
                 @click="finalizeOpen = true"

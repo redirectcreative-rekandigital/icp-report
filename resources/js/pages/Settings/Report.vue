@@ -39,6 +39,7 @@ type Layout = {
     header: {
         extra_line: string;
         title: string;
+        style: 'color' | 'white';
     };
     sections: Sections;
     signatures: { role: Role; label: string }[];
@@ -150,6 +151,7 @@ async function refresh(): Promise<void> {
                     ? Number(previewStudent.value)
                     : null,
             },
+            { silent: true },
         );
         html.value = res.html;
     } catch {
@@ -313,6 +315,47 @@ function reset(): void {
                         >
                     </CardHeader>
                     <CardContent class="grid gap-3">
+                        <div class="grid gap-1.5">
+                            <Label>Gaya kop</Label>
+                            <div
+                                class="flex flex-wrap gap-2"
+                                role="radiogroup"
+                                aria-label="Gaya kop"
+                            >
+                                <button
+                                    v-for="st in ['color', 'white'] as const"
+                                    :key="st"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="form.header.style === st"
+                                    :class="
+                                        cn(
+                                            'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm',
+                                            form.header.style === st
+                                                ? 'border-primary bg-accent font-semibold'
+                                                : 'hover:bg-muted',
+                                        )
+                                    "
+                                    @click="form.header.style = st"
+                                >
+                                    <span
+                                        class="size-4 rounded border"
+                                        :style="{
+                                            background:
+                                                st === 'color'
+                                                    ? form.theme.primary
+                                                    : '#ffffff',
+                                        }"
+                                    />
+                                    {{
+                                        st === 'color'
+                                            ? 'Berwarna (teks putih)'
+                                            : 'Putih (teks berwarna)'
+                                    }}
+                                </button>
+                            </div>
+                        </div>
+                        <Label>Tema warna</Label>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="t in [

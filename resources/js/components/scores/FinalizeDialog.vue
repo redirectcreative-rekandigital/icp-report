@@ -153,6 +153,7 @@ function finalize(): void {
         <template #footer>
             <Button variant="outline" @click="open = false">Batal</Button>
             <Button
+                variant="destructive"
                 data-tour="fin-submit"
                 :disabled="
                     !incomplete ||

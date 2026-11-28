@@ -30,15 +30,18 @@ class ReportLayout
 
     public const DEFAULT_TITLE = 'ENGLISH PROFICIENCY PROGRESS REPORT';
 
+    /** Kop style: 'color' = filled with the primary colour, white text; 'white' = white kop, text in the theme colours. */
+    public const HEADER_STYLES = ['color', 'white'];
+
     /** @return array<string, mixed> */
     public static function defaults(): array
     {
         return [
             'preset' => 'lengkap',
-            'paper_default' => 'a4',
+            'paper_default' => 'f4',
             'margin_mm' => 12,
             'theme' => ['preset' => 'navy', ...self::THEMES['navy']],
-            'header' => ['extra_line' => '', 'title' => self::DEFAULT_TITLE],
+            'header' => ['extra_line' => '', 'title' => self::DEFAULT_TITLE, 'style' => 'color'],
             'sections' => self::PRESETS['lengkap'],
             'signatures' => array_map(fn ($role) => ['role' => $role, 'label' => self::ROLES[$role]], array_keys(self::ROLES)),
             'id_label' => 'NBM',
@@ -52,12 +55,13 @@ class ReportLayout
         $l = array_replace_recursive($d, $layout ?? []);
 
         $l['preset'] = in_array($l['preset'], ['lengkap', 'ringkas', 'minimal', 'kustom'], true) ? $l['preset'] : 'lengkap';
-        $l['paper_default'] = in_array($l['paper_default'], ['f4', 'a4'], true) ? $l['paper_default'] : 'a4';
+        $l['paper_default'] = in_array($l['paper_default'], ['f4', 'a4'], true) ? $l['paper_default'] : 'f4';
         $l['margin_mm'] = max(8, min(20, (int) $l['margin_mm']));
         $l['sections'] = array_combine(self::SECTIONS, array_map(fn ($s) => (bool) ($l['sections'][$s] ?? true), self::SECTIONS));
         $l['header']['title'] = trim((string) $l['header']['title']) ?: self::DEFAULT_TITLE;
         $l['header']['extra_line'] = trim((string) $l['header']['extra_line']);
-        $l['header'] = ['extra_line' => $l['header']['extra_line'], 'title' => $l['header']['title']];
+        $style = in_array($l['header']['style'] ?? null, self::HEADER_STYLES, true) ? $l['header']['style'] : 'color';
+        $l['header'] = ['extra_line' => $l['header']['extra_line'], 'title' => $l['header']['title'], 'style' => $style];
         $l['id_label'] = in_array($l['id_label'], ['NBM', 'NIP', 'none'], true) ? $l['id_label'] : 'NBM';
 
         $preset = $l['theme']['preset'] ?? 'navy';

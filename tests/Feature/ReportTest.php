@@ -44,7 +44,7 @@ beforeEach(function () {
 it('lists printable students on the Rapor tab', function () {
     $this->get("/kelas/{$this->class->id}/rapor")->assertInertia(fn (Assert $p) => $p
         ->where('tab', 'rapor')
-        ->where('paperDefault', 'a4')
+        ->where('paperDefault', 'f4')
         ->has('students', 3)
         ->where('students.0.overall_level', 'Intermediate')
         ->where('students.0.total', 56)
@@ -53,7 +53,7 @@ it('lists printable students on the Rapor tab', function () {
 });
 
 it('renders the HTML preview with the same content as the PDF, marked DRAFT', function () {
-    $this->get("/kelas/{$this->class->id}/rapor/{$this->kevin->id}/html?paper=f4")->assertOk()->assertSee('size: 215mm 330mm', false);
+    $this->get("/kelas/{$this->class->id}/rapor/{$this->kevin->id}/html?paper=a4")->assertOk()->assertSee('size: 210mm 297mm', false);
 
     $html = $this->get("/kelas/{$this->class->id}/rapor/{$this->kevin->id}/html")->getContent();
     expect($html)->toContain('Kevin Wijaya')
@@ -62,7 +62,7 @@ it('renders the HTML preview with the same content as the PDF, marked DRAFT', fu
         ->toContain('alt="National Geographic Learning"')
         ->toContain('SKILL ASSESSMENT BY TEACHER')
         ->toContain('fonts/pagella/TeXGyrePagella-regular.ttf')
-        ->toContain('size: 210mm 297mm') // A4 by default
+        ->toContain('size: 215mm 330mm') // F4 by default
         ->not->toContain('English Teacher')
         ->not->toContain('CEFR-Aligned')
         ->toContain('Strongest skill this term: Reading.')
@@ -79,7 +79,7 @@ it('renders the HTML preview with the same content as the PDF, marked DRAFT', fu
         ->toContain('class="draft"');
 });
 
-it('downloads one PDF page with the PRD file name, A4 by default and F4 on request', function () {
+it('downloads one PDF page with the PRD file name, F4 by default and A4 on request', function () {
     $res = $this->get("/kelas/{$this->class->id}/rapor/{$this->kevin->id}/pdf?paper=f4");
     $res->assertOk()->assertHeader('Content-Type', 'application/pdf');
     expect($res->headers->get('Content-Disposition'))->toBe('attachment; filename="Report_5001_Kevin_Wijaya_2026-2027_S1_F4.pdf"');
@@ -89,7 +89,7 @@ it('downloads one PDF page with the PRD file name, A4 by default and F4 on reque
     $size = $fpdi->getTemplateSize($fpdi->importPage(1));
     expect(round($size['width']))->toEqual(215)->and(round($size['height']))->toEqual(330);
 
-    $a4 = $this->get("/kelas/{$this->class->id}/rapor/{$this->kevin->id}/pdf?inline=1");
+    $a4 = $this->get("/kelas/{$this->class->id}/rapor/{$this->kevin->id}/pdf?inline=1&paper=a4");
     expect($a4->headers->get('Content-Disposition'))->toStartWith('inline;')->toContain('_A4.pdf');
     $fpdi = new Fpdi;
     $fpdi->setSourceFile(StreamReader::createByString($a4->getContent()));
@@ -185,10 +185,11 @@ it('previews the layout live with sample data and warns about a missing school l
     $html = $this->postJson('/pengaturan/rapor/pratinjau', ReportLayout::defaults() + ['paper' => 'a4'])->assertOk()->json('html');
     expect($html)->toContain('Kevin Wijaya')
         ->toContain('Logo sekolah belum diunggah')
-        ->toContain('ONLINE PLACEMENT TEST ALIGNED WITH THE CEFR LEVEL MAP') // the sample is a grade 6 student
+        ->toContain('FIRST ONLINE PLACEMENT TEST ALIGNED WITH THE CEFR LEVEL MAP') // the sample is a grade 6 student
+        ->toContain('SECOND ONLINE PLACEMENT TEST ALIGNED WITH THE CEFR LEVEL MAP') // no score yet: all grey
         ->toContain('CURRENT LEVEL: A2.2') // sample student: National Geographic sub-level
         ->toContain('<div class="cap">CEFR LEVEL</div>')
-        ->toContain('A2.2 · Elementary') // the card shows the NatGeo level, not the teacher total
+        ->toContain('>A2.2</div>')->toContain('<div class="score">Elementary</div>') // the card shows the NatGeo sub-level big + its name
         ->not->toContain('OVERALL')
         ->toContain('>A2.1</span>')->toContain('>B2.3</span>'); // every sub-level listed
 });
@@ -208,7 +209,7 @@ it('renders the preview page and the layout settings page', function () {
 
     $this->get('/pengaturan/rapor')->assertInertia(fn (Assert $p) => $p
         ->component('Settings/Report')
-        ->where('layout.paper_default', 'a4')
+        ->where('layout.paper_default', 'f4')
         ->where('layout.id_label', 'NBM')
         ->has('layout.signatures', 3)
         ->where('layout.signatures.0.role', 'parent')

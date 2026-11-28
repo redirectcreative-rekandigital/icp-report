@@ -70,6 +70,8 @@ async function loop(): Promise<void> {
         try {
             state.value = await http.post<BatchState>(
                 `/rapor/batch/${state.value.id}/next`,
+                undefined,
+                { silent: true }, // retried, then shown in the dialog
             );
             retries = 0;
         } catch (e) {
@@ -126,6 +128,7 @@ watch(open, async (v) => {
                     mode: props.request.mode,
                     enrollment_ids: props.request.ids,
                 },
+                { silent: true },
             );
         } catch (e) {
             error.value =

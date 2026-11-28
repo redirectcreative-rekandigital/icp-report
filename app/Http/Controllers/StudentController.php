@@ -189,13 +189,16 @@ class StudentController extends Controller
         $labels = ['move' => 'dipindahkan', 'remove' => 'dikeluarkan dari kelas', 'deactivate' => 'dinonaktifkan', 'activate' => 'diaktifkan'];
         $redirect = back();
 
-        if ($done) {
-            $redirect = $redirect->with('success', "{$done} siswa {$labels[$data['action']]}.");
-        }
-
-        if ($failed) {
+        $done = "{$done} siswa {$labels[$data['action']]}.";
+        if (! $failed) {
+            $redirect = $redirect->with('success', $done);
+        } else {
+            // Some done, some not → one warning; none done → error.
             $more = count($failed) > 3 ? ' (+'.(count($failed) - 3).' lainnya)' : '';
-            $redirect = $redirect->with('error', count($failed).' siswa gagal: '.implode(' ', array_slice($failed, 0, 3)).$more);
+            $why = count($failed).' siswa gagal: '.implode(' ', array_slice($failed, 0, 3)).$more;
+            $redirect = count($failed) < count($students)
+                ? $redirect->with('warning', "{$done} {$why}")
+                : $redirect->with('error', $why);
         }
 
         return $redirect;

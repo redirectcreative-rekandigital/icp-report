@@ -137,8 +137,14 @@ class ImportController extends Controller
 
         $this->forget($request);
 
+        // Rows with errors were left out of the import: report that as a warning, not a plain success.
+        $skipped = count(array_filter($p['rows'], fn ($row) => ($row['status'] ?? null) === 'error'));
+        if ($skipped) {
+            $message .= " {$skipped} baris galat dilewati.";
+        }
+
         return redirect()->route('imports.index')
-            ->with('success', $message)
+            ->with($skipped ? 'warning' : 'success', $message)
             ->with('import_result', ['type' => $p['type'], 'message' => $message, 'term' => $term->fullLabel()] + $r);
     }
 

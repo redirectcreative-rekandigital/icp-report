@@ -4,6 +4,7 @@ import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import '../css/app.css';
 import { reportClientError } from '@/lib/clientErrors';
+import { installVisitFeedback } from '@/lib/loading';
 
 const appName = import.meta.env.VITE_APP_NAME || 'ICP Report';
 
@@ -25,12 +26,11 @@ createInertiaApp({
 
         app.use(plugin).mount(el);
     },
-    // Thin gold bar, shown only for visits slower than 250 ms (PRD-07 §6–7).
-    progress: {
-        color: '#E3A82B',
-        delay: 250,
-    },
+    // No top progress bar: visits show the on-screen loading overlay instead (lib/loading.ts).
+    progress: false,
 });
+
+installVisitFeedback();
 
 window.addEventListener('unhandledrejection', (e) => {
     // Network failures are handled by the UI (offline banner, retries); report real bugs only.

@@ -39,7 +39,7 @@ class ReportDataBuilder
     ) {}
 
     /** @return array<string, mixed> */
-    public function build(Enrollment $enrollment, string $paper = 'a4', bool $forPreview = false, ?array $layoutOverride = null): array
+    public function build(Enrollment $enrollment, string $paper = 'f4', bool $forPreview = false, ?array $layoutOverride = null): array
     {
         $enrollment->loadMissing(['student', 'score', 'classroom.term.academicYear']);
         $classroom = $enrollment->classroom;
@@ -228,6 +228,7 @@ class ReportDataBuilder
         $idLabel = $layout['id_label'];
         $idLine = fn (?string $number) => $idLabel !== 'none' && $number ? "{$idLabel}. {$number}" : null;
         $signatures = array_map(fn ($s) => [
+            'role' => $s['role'],
             'label' => $s['label'],
             'name' => match ($s['role']) {
                 'parent' => null,
@@ -264,7 +265,7 @@ class ReportDataBuilder
                 'natgeo' => 'data:image/png;base64,'.base64_encode((string) file_get_contents(resource_path('images/natgeo-learning.png'))),
             ],
             'title' => $layout['header']['title'],
-            'subtitle' => "Academic Year {$src['term']['year']}  •  {$src['term']['label']}",
+            'subtitle' => "Academic Year {$src['term']['year']}",
             'student' => ['name' => $name, 'nipd' => $e->student->nipd, 'nisn' => $e->student->nisn, 'class' => $class['name'], 'grade' => $class['grade']],
             'term' => $src['term'],
             'teachers' => ['homeroom' => $class['homeroom_teacher'] ?? ''],
@@ -282,10 +283,11 @@ class ReportDataBuilder
                 ? ['level' => $cur['level'], 'sub' => $natgeo, 'name' => $cur['short_name'], 'bg' => $cur['bg'], 'fg' => $cur['fg']]
                 : null,
             'levels' => $levels,
+            'header_style' => $layout['header']['style'],
             'comment' => $comment,
             'place_date' => (($school['city'] ?? '') ? "{$school['city']}, " : '').($reportDate ? CarbonImmutable::parse($reportDate)->locale('en')->translatedFormat('j F Y') : '.............................'),
             'signatures' => $signatures,
-            'chart' => $sections['radar'] ? $this->chart->render(array_values($src['raw']), array_column($skills, 'bg'), $layout['theme']['primary'], 420, 240) : null,
+            'chart' => $sections['radar'] ? $this->chart->render(array_values($src['raw']), array_column($skills, 'bg'), $layout['theme']['primary'], 480, 240) : null,
             'finalized_at' => $src['finalized_at']?->toIso8601String(),
             // Auto-shrink long texts so the page stays one page (PRD-05 §6, §8).
             'fs' => [

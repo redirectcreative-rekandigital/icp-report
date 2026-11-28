@@ -25,6 +25,8 @@ export type SharedProps = {
     flash: {
         success: string | null;
         error: string | null;
+        warning: string | null;
+        info: string | null;
         pinConfirmRequired: boolean;
     };
     errors: Record<string, string>;

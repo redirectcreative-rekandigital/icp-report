@@ -55,7 +55,7 @@ class ReportSettingsController extends Controller
     public function preview(Request $request, ReportDataBuilder $builder, PdfReportService $pdf): JsonResponse
     {
         $layout = $this->validated($request);
-        $paper = $request->input('paper') === 'f4' ? 'f4' : 'a4';
+        $paper = $request->input('paper') === 'a4' ? 'a4' : 'f4';
         $enrollment = $request->integer('enrollment_id') ? Enrollment::query()->find($request->integer('enrollment_id')) : null;
 
         $data = $enrollment && ! $enrollment->classroom->isFinal()
@@ -77,6 +77,7 @@ class ReportSettingsController extends Controller
             'theme.accent' => ['required_if:theme.preset,kustom', 'nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'header.extra_line' => ['nullable', 'string', 'max:80'],
             'header.title' => ['required', 'string', 'max:60'],
+            'header.style' => ['nullable', Rule::in(ReportLayout::HEADER_STYLES)],
             'sections' => ['required', 'array'],
             'sections.*' => ['boolean'],
             'signatures' => ['required', 'array', 'min:2', 'max:4'],

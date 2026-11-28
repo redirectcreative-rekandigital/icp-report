@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { onErrorCaptured, onMounted, onUnmounted, ref, watch } from 'vue';
-import { toast } from 'vue-sonner';
+import AppFeedback from '@/components/app/AppFeedback.vue';
 import ErrorState from '@/components/app/ErrorState.vue';
 import OfflineBanner from '@/components/app/OfflineBanner.vue';
 import PinConfirmDialog from '@/components/app/PinConfirmDialog.vue';
@@ -11,7 +11,6 @@ import AppHeader from '@/components/layout/AppHeader.vue';
 import AppSidebar from '@/components/layout/AppSidebar.vue';
 import MobileBottomNav from '@/components/layout/MobileBottomNav.vue';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { Toaster } from '@/components/ui/sonner';
 import { requestSessionPin } from '@/composables/usePinConfirm';
 import { reportClientError } from '@/lib/clientErrors';
 import { onSessionLost } from '@/lib/http';
@@ -26,21 +25,6 @@ withDefaults(
 );
 
 const page = usePage();
-
-// Flash messages → toasts (success 3 s, errors stay until closed: PRD-07 §8.3).
-watch(
-    () => page.props.flash,
-    (flash) => {
-        if (flash?.success) {
-            toast.success(flash.success, { duration: 3000 });
-        }
-
-        if (flash?.error) {
-            toast.error(flash.error, { duration: Infinity, closeButton: true });
-        }
-    },
-    { immediate: true, deep: true },
-);
 
 // A JSON call hit 401 → ask for the PIN in place.
 let off: (() => void) | undefined;
@@ -103,5 +87,5 @@ function reload(): void {
     <PinConfirmDialog />
     <SessionTimeoutDialog />
     <ShortcutsDialog />
-    <Toaster position="top-center" rich-colors />
+    <AppFeedback />
 </template>

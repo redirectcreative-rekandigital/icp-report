@@ -86,9 +86,9 @@ class TermClassroomController extends Controller
         [$source, $ids, $promote, $students] = $this->copyInput($request, $term);
         $result = $this->classes->copy($term, $source, $ids, $promote, $students);
 
-        return back()->with('success', $result['classes'] === 0
-            ? 'Tidak ada kelas yang disalin.'
-            : "{$result['classes']} kelas disalin".($students ? " beserta {$result['students']} siswa" : '').'.');
+        return $result['classes'] === 0
+            ? back()->with('info', 'Tidak ada kelas yang disalin.')
+            : back()->with('success', "{$result['classes']} kelas disalin".($students ? " beserta {$result['students']} siswa" : '').'.');
     }
 
     /** @return array{0: Term, 1: list<int>, 2: bool, 3: bool} */

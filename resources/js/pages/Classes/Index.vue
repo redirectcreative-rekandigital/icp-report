@@ -37,7 +37,13 @@ const groups = computed(() =>
             grade: g,
             items: props.classes.filter((c) => c.grade === g),
         }))
-        .filter((g) => g.items.length),
+        .filter((g) => g.items.length)
+        .map((g) => ({
+            ...g,
+            complete: g.items.reduce((n, c) => n + c.complete, 0),
+            total: g.items.reduce((n, c) => n + c.total, 0),
+            final: g.items.filter((c) => c.status === 'final').length,
+        })),
 );
 </script>
 
@@ -105,12 +111,15 @@ const groups = computed(() =>
                 class="mb-3 text-sm font-bold tracking-wider text-muted-foreground uppercase"
             >
                 Kelas {{ g.grade }}
-                <span class="font-medium normal-case"
-                    >• {{ g.items.length }} kelas</span
+                <span class="font-medium normal-case tabular-nums"
+                    >• {{ g.items.length }} kelas · {{ g.complete }}/{{
+                        g.total
+                    }}
+                    siswa lengkap · {{ g.final }} final</span
                 >
             </h2>
             <div
-                class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+                class="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
             >
                 <ClassCard
                     v-for="c in g.items"

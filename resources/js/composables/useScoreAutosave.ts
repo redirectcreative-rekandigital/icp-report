@@ -159,6 +159,7 @@ export function useScoreAutosave(options: {
                     value,
                     version: row.version,
                 },
+                { silent: true }, // the save indicator shows failures
             );
 
             row.version = res.version;

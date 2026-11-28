@@ -43,7 +43,7 @@ const props = defineProps<{
 }>();
 
 // Last choice remembered per device; school default otherwise (PRD-05 §3.1).
-const paper = useStorage<'f4' | 'a4'>('report.paper', props.paperDefault);
+const paper = useStorage<'f4' | 'a4'>('report.paper.v2', props.paperDefault);
 const selected = ref<number[]>([]);
 const printable = computed(() => props.students.filter((s) => s.printable));
 const skipped = computed(() => props.students.length - printable.value.length);

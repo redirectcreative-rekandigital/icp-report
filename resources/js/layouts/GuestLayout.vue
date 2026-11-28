@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
+import AppFeedback from '@/components/app/AppFeedback.vue';
 import SchoolMark from '@/components/layout/SchoolMark.vue';
-import { Toaster } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
 
 /** Centered card on navy for /pin, /setup, recovery pages. */
@@ -42,5 +42,5 @@ const page = usePage();
             </div>
         </div>
     </div>
-    <Toaster position="top-center" rich-colors />
+    <AppFeedback />
 </template>

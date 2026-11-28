@@ -8,12 +8,20 @@
     $p = $r['theme']['primary'];
     $a = $r['theme']['accent'];
     // F4 is ~33 mm taller: spend it on spacing. Switched-off blocks give their room back too.
-    $off = (! $s['level_map']) + (! $s['radar']) + (! $s['can_do']) * 2;
+    // The two placement-test maps (grade 6) are the tallest blocks, so switching them off frees the most.
+    $off = (! $s['level_map']) * 4 + (! $s['radar']) + (! $s['can_do']) * 3;
     $tight = max(0, $m - 12); // wider margins leave less room: tighten spacing
-    $gap = max(1.6, ($paper === 'f4' ? 4.6 : 3) + $off * 0.9 - $tight * 0.25);
-    $sigSpace = max(8, ($paper === 'f4' ? 15 : 9) + $off * 1.5 - $tight * 0.6);
+    $gap = max(1.4, ($paper === 'f4' ? 2.2 : 1.6) + $off * 0.6 - $tight * 0.2);
+    $sigSpace = max(7, ($paper === 'f4' ? 8.5 : 7) + $off * 1.1 - $tight * 0.4);
     // A4 is 33 mm shorter: slightly smaller type & padding. Pagella sets narrower than the old DejaVu, so both run larger.
     $k = $paper === 'f4' ? 1.12 : 1.04;
+    // Content text (student info → signatures) runs larger; A4 grows less so it stays one page.
+    // Wide margins narrow the columns, so the growth eases off as the margin widens.
+    $g = max(1, ($paper === 'f4' ? 1.16 : 1.1) - $tight * 0.014);
+    $white = ($r['header_style'] ?? 'color') === 'white';
+    // Kop text: ~15% larger with wider letter spacing; both ease off at wide margins so the lines never wrap.
+    $kk = $k * max(.95, 1.15 - $tight * .025);
+    $ls = max(.3, 1 - $tight * .09);
     $pdf = $pdf ?? true;
     // DomPDF reads the font from disk; the browser preview loads it over HTTP.
     $fontBase = $pdf ? str_replace('\\', '/', public_path('fonts/pagella')) : asset('fonts/pagella');
@@ -28,7 +36,7 @@
     @font-face { font-family: 'Pagella'; font-weight: bold; font-style: normal; src: url('{{ $fontBase }}/TeXGyrePagella-bold.ttf') format('truetype'); }
     @page { margin: {{ $m }}mm; size: {{ $pageW }}mm {{ $pageH }}mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Pagella', 'Book Antiqua', Palatino, serif; font-size: {{ 7.4 * $k }}pt; color: #111827; line-height: 1.25; }
+    body { margin: 0; font-family: 'Pagella', 'Book Antiqua', Palatino, serif; font-size: {{ 7.4 * $k * $g }}pt; color: #111827; line-height: 1.25; }
     @if (! $pdf)
         html { background: #e5e7eb; }
         body { padding: 0; }
@@ -41,26 +49,36 @@
     .strip { height: 2mm; background: {{ $a }}; }
     .strip-bottom { height: 1.6mm; background: {{ $p }}; margin-top: {{ $gap * .7 }}mm; }
     .kop { background: {{ $p }}; color: #fff; }
-    .kop td { vertical-align: middle; padding: {{ 2 * $k }}mm 2.5mm; }
+    .kop td { vertical-align: middle; padding: {{ 1.6 * $k }}mm 2.5mm; }
     .logo { width: 19mm; text-align: center; }
     .logo img { max-width: {{ 16 * $k }}mm; max-height: {{ 16 * $k }}mm; }
     .kop .center { text-align: center; }
-    .kop .extra { font-size: {{ 6.5 * $k }}pt; letter-spacing: .3pt; }
-    .kop .school { font-weight: bold; font-size: {{ $r['fs']['school'] * .93 * $k }}pt; letter-spacing: .5pt; line-height: 1.15; }
-    .kop .collab { font-size: {{ 7 * $k }}pt; margin-top: .4mm; }
-    .kop .collab b { color: {{ $a }}; letter-spacing: .4pt; }
+    /* Kop text runs ~15% larger with wider letter spacing than the body. */
+    .kop .extra { font-size: {{ 6.5 * $kk }}pt; letter-spacing: {{ .9 * $ls }}pt; }
+    .kop .school { font-weight: bold; font-size: {{ $r['fs']['school'] * .93 * $kk }}pt; letter-spacing: {{ 1.1 * $ls }}pt; line-height: 1.15; }
+    .kop .collab { font-size: {{ 7 * $kk }}pt; letter-spacing: {{ .6 * $ls }}pt; margin-top: .4mm; }
+    .kop .collab b { color: {{ $a }}; letter-spacing: {{ 1 * $ls }}pt; }
     .ng { width: 34mm; text-align: center; }
     .ng div { background: #fff; border-radius: 1.5mm; padding: 1mm 1.5mm; }
     .ng img { width: 100%; }
-    .kop .title { font-size: {{ 10 * $k }}pt; font-weight: bold; letter-spacing: .7pt; margin-top: .8mm; }
-    .kop .subtitle { font-size: {{ 6.5 * $k }}pt; }
+    .kop .title { font-size: {{ 10 * $kk }}pt; font-weight: bold; letter-spacing: {{ 1.3 * $ls }}pt; margin-top: .8mm; }
+    .kop .subtitle { font-size: {{ 6.5 * $kk }}pt; letter-spacing: {{ .6 * $ls }}pt; }
+    @if ($white)
+        /* White kop: text in the theme colours, a primary rule underneath, no white box behind the NatGeo logo.
+           NATIONAL GEOGRAPHIC LEARNING is a fixed dark blue whatever the theme (gold is unreadable on white). */
+        .kop { background: #fff; color: {{ $p }}; border-bottom: .7mm solid {{ $p }}; }
+        .kop .collab b { color: #0B2E6B; }
+        .kop .extra, .kop .subtitle { color: #374151; }
+        .ng div { background: none; padding: 0; }
+    @endif
     .block { margin-top: {{ $gap }}mm; }
-    .h { font-size: {{ 6.8 * $k }}pt; font-weight: bold; color: {{ $p }}; letter-spacing: .5pt; border-bottom: .45mm solid {{ $a }}; padding-bottom: .4mm; margin-bottom: {{ 1 * $k }}mm; }
-    .info td { padding: {{ .55 * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; }
-    .info .lbl { color: #4b5563; width: 26mm; font-size: {{ 6.8 * $k }}pt; }
-    .info .val { font-weight: bold; font-size: {{ 7.8 * $k }}pt; }
-    .info .val.name { font-size: {{ $r['fs']['name'] * .9 * $k }}pt; }
-    .overall { text-align: center; border-radius: 2mm; padding: {{ 1.8 * $k }}mm 1.5mm; }
+    /* Section titles: highlighted bar in the primary colour. */
+    .h { font-size: {{ (8.4 - $tight * .12) * $k }}pt; font-weight: bold; color: #fff; background: {{ $p }}; letter-spacing: .5pt; border-left: 1.2mm solid {{ $a }}; border-radius: .8mm; padding: {{ .55 * $k }}mm 2mm; margin-bottom: {{ 1.1 * $k }}mm; }
+    .info td { padding: {{ .4 * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; }
+    .info .lbl { color: #4b5563; width: 29mm; font-size: {{ 6.8 * $k * $g }}pt; }
+    .info .val { font-weight: bold; font-size: {{ 7.8 * $k * $g }}pt; }
+    .info .val.name { font-size: {{ $r['fs']['name'] * .9 * $k * $g }}pt; }
+    .overall { text-align: center; border-radius: 2mm; padding: {{ 1.3 * $k }}mm 1.5mm; }
     .overall .cap { font-size: {{ 6.5 * $k }}pt; font-weight: bold; letter-spacing: .5pt; }
     .overall .code { font-size: {{ 20 * $k }}pt; font-weight: bold; line-height: 1.05; }
     .overall .lname { font-size: {{ 6.8 * $k }}pt; }
@@ -68,27 +86,29 @@
     .map { table-layout: fixed; }
     .map td { text-align: center; padding: 0 .5mm; }
     .map .cam { font-size: {{ 5.6 * $k }}pt; color: #4b5563; vertical-align: bottom; padding-bottom: .5mm; }
-    .map .box { border-radius: 1.3mm; padding: {{ 1.1 * $k }}mm .4mm; font-size: {{ 8.2 * $k }}pt; font-weight: bold; }
+    .map .box { border-radius: 1.3mm; padding: {{ .8 * $k }}mm .4mm; font-size: {{ 8.2 * $k }}pt; font-weight: bold; }
     .map .box small { display: block; font-size: {{ 5.6 * $k }}pt; font-weight: normal; }
     .map .box.dim { opacity: .45; }
     .map .box.cur { border: .55mm solid #111827; }
-    .map .mark { font-size: {{ 5.6 * $k }}pt; font-weight: bold; padding-top: .6mm; }
+    .map .mark { font-size: {{ 5.6 * $k }}pt; font-weight: bold; padding-top: .6mm; white-space: nowrap; }
     .tri { font-family: 'DejaVu Sans', sans-serif; } /* ▲ is not in Pagella */
     .map .subs { padding-top: .6mm; white-space: nowrap; }
     .map .sub { display: inline-block; font-size: {{ 5.6 * $k }}pt; color: #4b5563; padding: .2mm .7mm; border-radius: .8mm; border: .2mm solid transparent; }
     .map .sub.on { font-weight: bold; border-color: #111827; }
-    .skills th, .cando th { font-size: {{ 6.4 * $k }}pt; color: #4b5563; text-align: left; padding: .6mm 1.2mm; border-bottom: .3mm solid #cbd5e1; }
-    .skills td { padding: {{ 1.45 * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; vertical-align: middle; font-size: {{ 7.6 * $k }}pt; }
-    .skills .total td { font-weight: bold; border-top: .4mm solid {{ $p }}; border-bottom: none; }
-    .badge { display: inline-block; border-radius: 3mm; padding: .3mm 1.8mm; font-size: {{ 6.8 * $k }}pt; font-weight: bold; min-width: 9mm; text-align: center; }
-    .cando td { padding: {{ .75 * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; font-size: {{ 6.6 * $k }}pt; line-height: 1.22; }
-    .cando .sk { width: 19mm; font-weight: bold; font-size: {{ 7.2 * $k }}pt; }
-    .comment { border: .3mm solid #cbd5e1; border-left: 1.1mm solid {{ $a }}; border-radius: 1.3mm; padding: {{ 1.5 * $k }}mm 2.5mm; font-size: {{ $r['fs']['comment'] * .9 * $k }}pt; line-height: 1.35; }
-    .sign td { text-align: center; font-size: {{ 6.8 * $k }}pt; padding: 0 1.2mm; }
+    .map.grey .cam, .map.grey .sub { color: #9ca3af; }
+    .h.map-title { letter-spacing: .2pt; }
+    .skills th, .cando th { font-size: {{ 6.4 * $k * $g }}pt; color: #4b5563; text-align: left; padding: .6mm 1.2mm; border-bottom: .3mm solid #cbd5e1; }
+    .skills td { padding: {{ 1 * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; vertical-align: middle; font-size: {{ 7.6 * $k * $g }}pt; }
+    .skills .total td { font-weight: bold; background: #eef0f3; border-top: .4mm solid {{ $p }}; border-bottom: none; }
+    .badge { display: inline-block; border-radius: 3mm; padding: .3mm 1.8mm; font-size: {{ 6.8 * $k * $g }}pt; font-weight: bold; min-width: 9mm; text-align: center; }
+    .cando td { padding: {{ .5 * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; font-size: {{ 6.6 * $k * $g }}pt; line-height: 1.2; }
+    .cando .sk { width: 21mm; font-weight: bold; font-size: {{ 7.2 * $k * $g }}pt; }
+    .comment { border: .3mm solid #cbd5e1; border-left: 1.1mm solid {{ $a }}; border-radius: 1.3mm; padding: {{ 1.1 * $k }}mm 2.5mm; font-size: {{ $r['fs']['comment'] * .9 * $k * $g }}pt; line-height: 1.3; }
+    .sign td { text-align: center; font-size: {{ 6.8 * $k * $g }}pt; padding: 0 1.2mm; }
     .sign .role { color: #4b5563; }
     .sign .space { height: {{ $sigSpace }}mm; }
-    .sign .who { font-weight: bold; border-top: .3mm solid #111827; padding-top: .6mm; font-size: {{ 7.2 * $k }}pt; }
-    .place { text-align: right; font-size: {{ 7.2 * $k }}pt; margin-bottom: 1mm; }
+    .sign .who { font-weight: bold; border-top: .3mm solid #111827; padding-top: .6mm; font-size: {{ 7.2 * $k * $g }}pt; }
+    .sign .place { color: #111827; padding-bottom: 1mm; }
     .draft { position: absolute; top: {{ $pageH * .36 }}mm; left: 0; width: 100%; text-align: center; font-size: 95pt; font-weight: bold; color: rgba(180, 35, 24, .10); transform: rotate(-30deg); letter-spacing: 6mm; }
     .warn { background: #FFF4E5; color: #9A5B00; border: .3mm solid #9A5B00; padding: 1.5mm 2mm; border-radius: 1.5mm; margin-bottom: 2mm; font-size: 8pt; }
 </style>
@@ -129,46 +149,48 @@
                 <td class="lbl">NIPD</td><td class="val">{{ $r['student']['nipd'] }}</td>
             </tr>
             <tr>
-                <td class="lbl">Class / Grade</td><td class="val">{{ $r['student']['class'] }}  /  Grade {{ $r['student']['grade'] }}</td>
+                <td class="lbl">Class</td><td class="val">{{ $r['student']['class'] }}</td>
                 <td class="lbl">NISN</td><td class="val">{{ $r['student']['nisn'] ?: '–' }}</td>
             </tr>
             <tr>
                 <td class="lbl">Homeroom Teacher</td><td class="val">{{ $r['teachers']['homeroom'] ?: '–' }}</td>
-                <td class="lbl">Semester</td><td class="val">{{ $r['term']['label'] }}  •  {{ $r['term']['year'] }}</td>
+                <td class="lbl">Semester</td><td class="val">{{ $r['term']['label'] }}</td>
             </tr>
         </table>
     </div>
 
-    {{-- 4–5. Grade 6 only: National Geographic level card + CEFR level map. The teacher total is in the skills table. --}}
+    {{-- 4–5. Grade 6 only: National Geographic level card + CEFR level map, for the first and the second placement test.
+         The second test has no score yet: it is drawn all grey with no level marked. The teacher total is in the skills table. --}}
     @if ($s['level_map'])
-    <div class="block">
+    @foreach (['FIRST' => false, 'SECOND' => true] as $test => $grey)
+    <div class="block" @if ($grey) style="margin-top: {{ $gap * .6 }}mm;" @endif>
         <table>
             <tr>
                 <td style="width: 36mm; padding-right: 3mm;">
-                    @if ($c = $r['natgeo_card'])
+                    @if (! $grey && ($c = $r['natgeo_card']))
                         <div class="overall" style="background: {{ $c['bg'] }}; color: {{ $c['fg'] }};">
                             <div class="cap">CEFR LEVEL</div>
-                            <div class="code">{{ $c['level'] }}</div>
-                            <div class="score">{{ $c['sub'] }} · {{ $c['name'] }}</div>
+                            <div class="code" @if (mb_strlen($c['sub']) > 4) style="font-size: {{ 16 * $k }}pt;" @endif>{{ $c['sub'] }}</div>
+                            <div class="score">{{ $c['name'] }}</div>
                         </div>
                     @else
-                        <div class="overall" style="background: #e5e7eb; color: #4b5563;">
+                        <div class="overall" style="background: #e5e7eb; color: {{ $grey ? '#9ca3af' : '#4b5563' }};">
                             <div class="cap">CEFR LEVEL</div>
                             <div class="code">–</div>
-                            <div class="score">Belum diisi</div>
+                            <div class="score">{!! $grey ? '&nbsp;' : 'Belum diisi' !!}</div>
                         </div>
                     @endif
                 </td>
                     <td>
-                        <div class="h">ONLINE PLACEMENT TEST ALIGNED WITH THE CEFR LEVEL MAP</div>
-                        <table class="map">
+                        <div class="h map-title">{{ $test }} ONLINE PLACEMENT TEST ALIGNED WITH THE CEFR LEVEL MAP</div>
+                        <table class="map {{ $grey ? 'grey' : '' }}">
                             @if ($s['cambridge'])
                                 <tr>@foreach ($r['levels'] as $l)<td class="cam">{{ $l['cambridge'] }}</td>@endforeach</tr>
                             @endif
                             <tr>
                                 @foreach ($r['levels'] as $l)
                                     <td>
-                                        <div class="box {{ $l['current'] ? 'cur' : '' }}" style="background: {{ $l['bg'] }}; color: {{ $l['fg'] }};">
+                                        <div class="box {{ ! $grey && $l['current'] ? 'cur' : '' }}" style="background: {{ $grey ? '#e5e7eb' : $l['bg'] }}; color: {{ $grey ? '#9ca3af' : $l['fg'] }};">
                                             {{ $l['level'] }}<small>{{ $l['short_name'] }}</small>
                                         </div>
                                     </td>
@@ -179,21 +201,25 @@
                                 @foreach ($r['levels'] as $l)
                                     <td class="subs">
                                         @foreach ($l['subs'] as $sub)
-                                            <span class="sub {{ $sub['current'] ? 'on' : '' }}" @if ($sub['current']) style="background: {{ $l['bg'] }}; color: {{ $l['fg'] }};" @endif>{{ $sub['label'] }}</span>
+                                            @php $on = ! $grey && $sub['current']; @endphp
+                                            <span class="sub {{ $on ? 'on' : '' }}" @if ($on) style="background: {{ $l['bg'] }}; color: {{ $l['fg'] }};" @endif>{{ $sub['label'] }}</span>
                                         @endforeach
                                     </td>
                                 @endforeach
                             </tr>
-                            <tr>
-                                @foreach ($r['levels'] as $l)
-                                    <td class="mark">@if ($l['current'])<span class="tri">▲</span> CURRENT LEVEL: {{ $r['natgeo'] }} @endif</td>
-                                @endforeach
-                            </tr>
+                            @unless ($grey)
+                                <tr>
+                                    @foreach ($r['levels'] as $l)
+                                        <td class="mark">@if ($l['current'])<span class="tri">▲</span> CURRENT LEVEL: {{ $r['natgeo'] }} @endif</td>
+                                    @endforeach
+                                </tr>
+                            @endunless
                         </table>
                     </td>
             </tr>
         </table>
     </div>
+    @endforeach
     @endif
 
     {{-- 6–7. Skill assessment + line chart --}}
@@ -218,10 +244,10 @@
                     </table>
                 </td>
                 @if ($r['chart'])
-                    {{-- Same width as the skills table; the chart is drawn 420×240 px (7:4). --}}
+                    {{-- Same width as the skills table; the chart is drawn 480×240 px (2:1). --}}
                     <td style="width: 50%; text-align: center;">
                         <div class="h">SKILL PROFILE</div>
-                        <img src="{{ $r['chart'] }}" alt="Skill profile" style="width: {{ $paper === 'f4' ? 84 : 80 }}mm; height: {{ $paper === 'f4' ? 48 : 45.7 }}mm;">
+                        <img src="{{ $r['chart'] }}" alt="Skill profile" style="width: {{ $paper === 'f4' ? 88 : 78 }}mm; height: {{ $paper === 'f4' ? 44 : 39 }}mm;">
                     </td>
                 @endif
             </tr>
@@ -233,7 +259,7 @@
         <div class="block">
             <div class="h">WHAT THE STUDENT CAN DO  &amp;  NEXT STEPS</div>
             <table class="cando">
-                <tr><th>Skill</th><th style="width:47%">What the student can do now</th><th>Next step to grow</th></tr>
+                <tr><th>Skill</th><th style="width:51%">What the student can do now</th><th>Next step to grow</th></tr>
                 @foreach ($r['skills'] as $sk)
                     <tr>
                         <td class="sk">{{ $sk['label'] }}<br><span class="badge" style="margin-top:.6mm; background: {{ $sk['bg'] }}; color: {{ $sk['fg'] }};">{{ $sk['level'] }}</span></td>
@@ -252,12 +278,17 @@
     </div>
 
     {{-- 10. Signatures --}}
+    {{-- Place & date sit centred over the principal's column (the last column when no principal is printed). --}}
+    @php
+        $placeAt = collect($r['signatures'])->search(fn ($sig) => ($sig['role'] ?? null) === 'principal');
+        $placeAt = $placeAt === false ? count($r['signatures']) - 1 : $placeAt;
+    @endphp
     <div class="block">
-        <div class="place">{{ $r['place_date'] }}</div>
         <table class="sign">
             <tr>
-                @foreach ($r['signatures'] as $sig)
+                @foreach ($r['signatures'] as $i => $sig)
                     <td style="width: {{ 100 / max(1, count($r['signatures'])) }}%">
+                        <div class="place">@if ($i === $placeAt){{ $r['place_date'] }}@else&nbsp;@endif</div>
                         <div class="role">{{ $sig['label'] }}</div>
                         <div class="space"></div>
                         <div class="who">{{ $sig['name'] ?: '(.................................)' }}</div>

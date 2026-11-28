@@ -63,3 +63,36 @@ it('shows a grey "Belum diisi" card while the grade 6 National Geographic level 
         ->toContain('Belum diisi')
         ->not->toContain('CURRENT LEVEL');
 });
+
+it('draws the second placement test all grey with no level marked, and a white kop on request', function () {
+    $this->e->score->update(['natgeo_level' => 'A2.2']);
+    $layout = ReportLayout::defaults();
+    $layout['header']['style'] = 'white';
+    $this->settings()->set(['report_layout' => $layout]);
+
+    $html = app(PdfReportService::class)->html(app(ReportDataBuilder::class)->build($this->e->fresh(), 'f4', forPreview: true));
+
+    expect($html)->toContain('FIRST ONLINE PLACEMENT TEST ALIGNED WITH THE CEFR LEVEL MAP')
+        ->toContain('SECOND ONLINE PLACEMENT TEST ALIGNED WITH THE CEFR LEVEL MAP')
+        ->toContain('<table class="map grey">')
+        ->toContain('.kop { background: #fff;')
+        ->toContain('.kop .collab b { color: #0B2E6B; }') // dark-blue NatGeo on the white kop
+        ->toContain('Academic Year 2026/2027</div>') // no semester in the kop
+        ->toContain('<td class="lbl">Class</td><td class="val">6A</td>')
+        ->toContain('<td class="val">Semester 1</td>')
+        ->toContain('>A2.2</div>')
+        ->not->toContain('Grade 6')
+        ->and(substr_count($html, 'CURRENT LEVEL:'))->toBe(1) // only the first test is marked
+        ->and(substr_count($html, 'class="box cur"'))->toBe(1);
+
+    expect(ReportLayout::normalize(['header' => ['style' => 'bogus']])['header']['style'])->toBe('color')
+        ->and(ReportLayout::normalize(null)['paper_default'])->toBe('f4');
+});
+
+it('puts the place and date over the principal column', function () {
+    $html = app(PdfReportService::class)->html(app(ReportDataBuilder::class)->build($this->e, 'f4', forPreview: true));
+
+    // parent – homeroom – principal: the first two columns get a blank line, the principal's gets the place & date.
+    expect(substr_count($html, '<div class="place">&nbsp;</div>'))->toBe(2)
+        ->and($html)->toMatch('/<div class="place">Sidoarjo, 18 December 2026<\/div>\s*<div class="role">Principal<\/div>/');
+});
