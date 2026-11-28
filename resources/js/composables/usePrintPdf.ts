@@ -1,6 +1,6 @@
 import { useStorage } from '@vueuse/core';
 import { ref } from 'vue';
-import { toast } from 'vue-sonner';
+import { notify } from '@/lib/notify';
 
 /**
  * Printing always goes through the PDF so paper output equals the download (PRD-05 §7.3):
@@ -22,7 +22,7 @@ function printNow(url: string): void {
 
     const fallback = () => {
         const win = window.open(url, '_blank', 'noopener');
-        toast.info(
+        notify.info(
             win
                 ? 'PDF dibuka di tab baru. Tekan Ctrl+P untuk mencetak.'
                 : 'Izinkan pop-up untuk situs ini, lalu coba lagi.',

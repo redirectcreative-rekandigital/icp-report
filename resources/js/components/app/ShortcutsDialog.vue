@@ -2,10 +2,10 @@
 import { onKeyStroke } from '@vueuse/core';
 import { RotateCcw } from 'lucide-vue-next';
 import { ref } from 'vue';
-import { toast } from 'vue-sonner';
 import ResponsiveDialog from '@/components/app/ResponsiveDialog.vue';
 import { Button } from '@/components/ui/button';
 import { resetTours } from '@/composables/useTour';
+import { notify } from '@/lib/notify';
 
 /** "?" shows the keyboard shortcuts (PRD-07 §12). */
 const open = ref(false);
@@ -27,7 +27,7 @@ onKeyStroke('?', (e) => {
 function replayTours() {
     resetTours();
     open.value = false;
-    toast.success('Tutorial akan tampil lagi otomatis di perangkat ini.');
+    notify.success('Tutorial akan tampil lagi otomatis di perangkat ini.');
 }
 
 const groups = [

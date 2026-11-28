@@ -9,7 +9,6 @@ import {
     Timer,
 } from 'lucide-vue-next';
 import { ref } from 'vue';
-import { toast } from 'vue-sonner';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -37,6 +36,7 @@ import { withPin } from '@/composables/usePinConfirm';
 import { resetTours } from '@/composables/useTour';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { formatDateTime } from '@/lib/format';
+import { notify } from '@/lib/notify';
 
 const props = defineProps<{
     idleMinutes: number;
@@ -91,7 +91,7 @@ const replaying = ref(false);
 function replayTours(): void {
     replaying.value = true;
     resetTours();
-    toast.success('Tutorial akan tampil lagi otomatis di perangkat ini.');
+    notify.success('Tutorial akan tampil lagi otomatis di perangkat ini.');
     replaying.value = false;
 }
 </script>

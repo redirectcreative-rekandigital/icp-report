@@ -1,6 +1,12 @@
 import type { PendingVisit } from '@inertiajs/core';
 import { describe, expect, it } from 'vitest';
-import { isBackground, labelFor, messageForStatus } from '@/lib/loading';
+import {
+    isBackground,
+    kindFor,
+    LOADING_LABELS,
+    messageForStatus,
+} from '@/lib/loading';
+import { TOAST_DURATION } from '@/lib/notify';
 
 const visit = (o: Partial<PendingVisit>): PendingVisit =>
     ({
@@ -33,11 +39,13 @@ describe('global loading rules', () => {
         ).toBe(true);
     });
 
-    it('labels the overlay by action', () => {
-        expect(labelFor(visit({}))).toBe('Memuat…');
-        expect(labelFor(visit({ method: 'post' }))).toBe('Menyimpan…');
-        expect(labelFor(visit({ method: 'patch' }))).toBe('Menyimpan…');
-        expect(labelFor(visit({ method: 'delete' }))).toBe('Menghapus…');
+    it('tells loading, saving and deleting apart', () => {
+        expect(kindFor(visit({}))).toBe('page');
+        expect(kindFor(visit({ method: 'post' }))).toBe('save');
+        expect(kindFor(visit({ method: 'patch' }))).toBe('save');
+        expect(kindFor(visit({ method: 'delete' }))).toBe('delete');
+        expect(LOADING_LABELS.page).toBe('Memuat halaman…');
+        expect(LOADING_LABELS.upload).toBe('Mengunggah…');
     });
 
     it('turns HTTP statuses into readable messages', () => {
@@ -46,5 +54,19 @@ describe('global loading rules', () => {
         );
         expect(messageForStatus(502)).toContain('kesalahan di server');
         expect(messageForStatus(418)).toBe('Terjadi kesalahan. Coba lagi.');
+    });
+});
+
+describe('toasts', () => {
+    it('closes every toast kind by itself, errors last longest', () => {
+        expect(TOAST_DURATION).toEqual({
+            success: 3000,
+            info: 4000,
+            warning: 5000,
+            error: 7000,
+        });
+        expect(
+            Object.values(TOAST_DURATION).every((d) => Number.isFinite(d)),
+        ).toBe(true);
     });
 });

@@ -13,7 +13,6 @@ import {
     ZoomIn,
 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
-import { toast } from 'vue-sonner';
 import TourButton from '@/components/app/TourButton.vue';
 import PrintTipsDialog from '@/components/reports/PrintTipsDialog.vue';
 import { Button } from '@/components/ui/button';
@@ -22,6 +21,7 @@ import { printPdf } from '@/composables/usePrintPdf';
 import { usePageTour } from '@/composables/useTour';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDateTime } from '@/lib/format';
+import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 
 /**
@@ -98,7 +98,7 @@ async function share(): Promise<void> {
         }
     } catch (e) {
         if ((e as Error).name !== 'AbortError') {
-            toast.error('PDF tidak dapat dibagikan. Gunakan tombol Unduh PDF.');
+            notify.error('PDF tidak dapat dibagikan. Gunakan tombol Unduh PDF.');
         }
     } finally {
         sharing.value = false;

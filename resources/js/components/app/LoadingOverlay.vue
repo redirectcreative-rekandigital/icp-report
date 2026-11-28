@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { Loader2 } from 'lucide-vue-next';
-import { loading } from '@/lib/loading';
+import { Loader2, Save, Trash2, Upload } from 'lucide-vue-next';
+import { LOADING_LABELS, loading } from '@/lib/loading';
+
+/** Centred, blurred loading card; the icon and text tell loading, saving, deleting and uploading apart. */
+const icons = { page: Loader2, save: Save, delete: Trash2, upload: Upload };
 </script>
 
 <template>
     <Teleport to="body">
-        <!-- While a blocking visit runs, swallow clicks at once; the dimmed card appears after a short delay. -->
+        <!-- Swallow clicks at once; the dimmed card appears after a short delay. -->
         <div
             v-if="loading.active"
             class="fixed inset-0 z-[90] flex cursor-wait items-center justify-center transition-colors duration-200"
@@ -21,14 +24,24 @@ import { loading } from '@/lib/loading';
                     role="status"
                     aria-live="polite"
                     class="flex min-w-48 flex-col items-center gap-2 rounded-xl border bg-card px-6 py-5 text-card-foreground shadow-xl"
+                    :data-kind="loading.kind"
                 >
                     <div class="flex items-center gap-3">
-                        <Loader2
-                            class="size-6 text-primary motion-safe:animate-spin"
+                        <component
+                            :is="icons[loading.kind]"
+                            class="size-6"
+                            :class="[
+                                loading.kind === 'delete'
+                                    ? 'text-destructive'
+                                    : 'text-primary',
+                                loading.kind === 'page'
+                                    ? 'motion-safe:animate-spin'
+                                    : 'motion-safe:animate-pulse',
+                            ]"
                             aria-hidden="true"
                         />
                         <span class="text-sm font-semibold">
-                            {{ loading.label }}
+                            {{ LOADING_LABELS[loading.kind] }}
                             <template v-if="loading.percent !== null"
                                 >{{ loading.percent }}%</template
                             >

@@ -3,7 +3,6 @@ import { Head, router } from '@inertiajs/vue3';
 import { Copy, Download, ExternalLink } from 'lucide-vue-next';
 import QRCode from 'qrcode';
 import { onMounted, ref } from 'vue';
-import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -15,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
+import { notify } from '@/lib/notify';
 
 /** Pengaturan → Portal Orang Tua: open/close /hasil, copy its link, QR code. */
 const props = defineProps<{ enabled: boolean; url: string }>();
@@ -44,9 +44,9 @@ function toggle(value: boolean): void {
 async function copy(): Promise<void> {
     try {
         await navigator.clipboard.writeText(props.url);
-        toast.success('Link portal disalin.');
+        notify.success('Link portal disalin.');
     } catch {
-        toast.error('Gagal menyalin. Salin link secara manual.');
+        notify.error('Gagal menyalin. Salin link secara manual.');
     }
 }
 </script>

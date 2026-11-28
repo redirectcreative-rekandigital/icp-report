@@ -2,6 +2,7 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
+import 'vue-sonner/style.css'; // vue-sonner v2 ships its toast styles separately
 import '../css/app.css';
 import { reportClientError } from '@/lib/clientErrors';
 import { installVisitFeedback } from '@/lib/loading';

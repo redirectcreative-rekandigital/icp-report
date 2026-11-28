@@ -6,17 +6,27 @@ import { notify } from '@/lib/notify';
 /**
  * Global on-screen loading (replaces the thin top bar) and automatic error toasts for Inertia visits.
  *
- * - Page changes and form submits block the screen; the overlay itself shows after 300 ms so fast visits don't flash.
+ * - Page changes and form submits block the screen with a centred, blurred card; it shows after 300 ms so fast
+ *   visits don't flash. The card's icon and text tell the kinds apart: memuat, menyimpan, menghapus, mengunggah.
  * - Background visits don't: partial reloads (`only`), filters/search kept on the same page (GET + preserveState),
  *   router.reload(), async/prefetch visits, or anything sent with `showProgress: false`.
  * - Validation errors → warning toast (fields still show their own message); network/server failures → error toast.
  */
+export type LoadingKind = 'page' | 'save' | 'delete' | 'upload';
+
+export const LOADING_LABELS: Record<LoadingKind, string> = {
+    page: 'Memuat halaman…',
+    save: 'Menyimpan…',
+    delete: 'Menghapus…',
+    upload: 'Mengunggah…',
+};
+
 export const loading = reactive({
+    kind: 'page' as LoadingKind,
     /** A blocking visit is running: clicks are swallowed even before the overlay shows. */
     active: false,
-    /** The overlay is visible (after the delay). */
+    /** The overlay card is visible (after the delay). */
     visible: false,
-    label: 'Memuat…',
     /** Upload progress 0–100 while files are sent, else null. */
     percent: null as number | null,
     /** The visit is taking long (> 15 s). */
@@ -40,18 +50,18 @@ export function isBackground(visit: PendingVisit): boolean {
     );
 }
 
-export function labelFor(visit: PendingVisit): string {
+export function kindFor(visit: PendingVisit): LoadingKind {
     if (visit.method === 'get') {
-        return 'Memuat…';
+        return 'page';
     }
 
-    return visit.method === 'delete' ? 'Menghapus…' : 'Menyimpan…';
+    return visit.method === 'delete' ? 'delete' : 'save';
 }
 
 function begin(visit: PendingVisit): void {
     running++;
     loading.active = true;
-    loading.label = labelFor(visit);
+    loading.kind = kindFor(visit);
     loading.percent = null;
     loading.slow = false;
     clearTimeout(showTimer);
@@ -113,7 +123,7 @@ export function installVisitFeedback(): void {
         const pct = e.detail.progress?.percentage;
 
         if (loading.active && pct !== undefined) {
-            loading.label = 'Mengunggah…';
+            loading.kind = 'upload';
             loading.percent = Math.round(pct);
         }
     });

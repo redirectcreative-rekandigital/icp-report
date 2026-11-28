@@ -13,7 +13,6 @@ import {
     Users,
 } from 'lucide-vue-next';
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
-import { toast } from 'vue-sonner';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LevelBadge from '@/components/app/LevelBadge.vue';
@@ -48,6 +47,7 @@ import {
 import type { Band, NatgeoLevel, Skill } from '@/lib/cefr';
 import { clone } from '@/lib/clone';
 import { formatDateTime } from '@/lib/format';
+import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 
 const props = defineProps<GridProps & { rows: ScoreRow[] }>();
@@ -83,7 +83,7 @@ const autosave = useScoreAutosave({
         }
     },
     onLocked: () => {
-        toast.error(
+        notify.error(
             'Kelas ini sudah difinalkan di perangkat lain. Halaman dimuat ulang dalam mode baca.',
         );
         router.reload();
@@ -97,7 +97,7 @@ watch(
         setTimeout(
             () =>
                 !autosave.pendingCount.value &&
-                toast.success(`${n} perubahan berhasil disimpan.`),
+                notify.success(`${n} perubahan berhasil disimpan.`),
             1500,
         ),
 );
@@ -251,7 +251,7 @@ function onPaste(rowIdx: number, colIdx: number, text: string): void {
 function applyPaste(plan: { cells: PasteCell[]; invalid: number }): void {
     plan.cells.forEach((c) => setScore(c.row, c.field, c.value));
     pastePlan.value = null;
-    toast.success(
+    notify.success(
         `${plan.cells.length} nilai ditempel.` +
             (plan.invalid
                 ? ` ${plan.invalid} nilai tidak valid dilewati.`
