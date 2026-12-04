@@ -100,7 +100,20 @@ Tanpa cron, pembersihan log (> 1 tahun) dan file cetak massal yang kedaluwarsa (
 
 ## 7. Deploy otomatis (GitHub Actions)
 
-Workflow `.github/workflows/deploy.yml` membangun aplikasi (`composer install --no-dev`, `npm run build`) lalu mengunggah file yang berubah ke hosting lewat **FTPS**. Workflow ini berjalan otomatis setiap kali workflow `tests` sukses di branch `main`. Bisa juga dijalankan manual dari tab **Actions → deploy → Run workflow**.
+Pengembangan dilakukan di branch **`develop`**. Alurnya:
+
+```
+push ke develop → tests lulus → main di-fast-forward ke commit itu → build → upload FTPS → live
+```
+
+- Kalau `tests` gagal, `main` dan website tidak berubah.
+- `main` selalu sama dengan versi yang sedang live. **Jangan commit langsung ke `main`.** Kalau `main` punya commit yang tidak ada di `develop`, deploy berhenti dengan pesan error. Gabungkan `main` ke `develop` dulu, lalu push lagi.
+- Kalau `main` diberi branch protection, izinkan GitHub Actions melakukan push ke `main`. Tanpa izin itu, langkah fast-forward akan ditolak.
+- Deploy manual dari **Actions → deploy → Run workflow**:
+  - pilih branch `develop` untuk menjalankan alur yang sama;
+  - pilih branch `main` untuk mendeploy ulang `main` apa adanya, misalnya untuk rollback setelah `main` dikembalikan ke commit lama.
+
+Workflow `.github/workflows/deploy.yml` membangun aplikasi (`composer install --no-dev`, `npm run build`), lalu mengunggah file yang berubah ke hosting lewat **FTPS**.
 
 **Tidak pernah diunggah atau ditimpa:** `.env`, `storage/`, `bootstrap/cache/`, `public/storage`, `tests/`, `docs/`, dan file `*.xlsx`. Setelah unggah, cache Laravel lama (`bootstrap/cache/config.php`, `routes-v7.php`, `events.php`, `packages.php`, `services.php`) dihapus supaya kode baru langsung terbaca.
 
