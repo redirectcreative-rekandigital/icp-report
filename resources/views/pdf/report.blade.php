@@ -103,7 +103,8 @@
     .skills td { padding: {{ 1 * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; vertical-align: middle; font-size: {{ 7.6 * $k * $g }}pt; }
     .skills .total td { font-weight: bold; background: #eef0f3; border-top: .4mm solid {{ $p }}; border-bottom: none; }
     .badge { display: inline-block; border-radius: 3mm; padding: .3mm 1.8mm; font-size: {{ 6.8 * $k * $g }}pt; font-weight: bold; min-width: 9mm; text-align: center; }
-    .cando td { padding: {{ .5 * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; font-size: {{ 6.6 * $k * $g }}pt; line-height: 1.2; }
+    /* F4 runs larger type, so equal text columns need a slightly tighter table there to stay on one page. */
+    .cando td { padding: {{ ($paper === 'f4' ? .3 : .5) * $k }}mm 1.2mm; border-bottom: .2mm solid #e2e8f0; font-size: {{ ($paper === 'f4' ? 6.4 : 6.6) * $k * $g }}pt; line-height: {{ $paper === 'f4' ? 1.15 : 1.2 }}; }
     .cando .sk { width: 21mm; font-weight: bold; font-size: {{ 7.2 * $k * $g }}pt; }
     .comment { border: .3mm solid #cbd5e1; border-left: 1.1mm solid {{ $a }}; border-radius: 1.3mm; padding: {{ 1.1 * $k }}mm 2.5mm; font-size: {{ $r['fs']['comment'] * .9 * $k * $g }}pt; line-height: 1.3; }
     .sign td { text-align: center; font-size: {{ 6.8 * $k * $g }}pt; padding: 0 1.2mm; }
@@ -261,7 +262,11 @@
         <div class="block">
             <div class="h">WHAT THE STUDENT CAN DO  &amp;  NEXT STEPS</div>
             <table class="cando">
-                <tr><th>Skill</th><th style="width:51%">What the student can do now</th><th>Next step to grow</th></tr>
+                {{-- Both text columns get half of what the 21mm Skill column and the cell padding (3 × 2.4mm) leave. --}}
+                @php
+                    $half = ($pageW - 2 * $m - 21 - 3 * 2.4) / 2;
+                @endphp
+                <tr><th>Skill</th><th style="width: {{ $half }}mm">What the student can do now</th><th style="width: {{ $half }}mm">Next step to grow</th></tr>
                 @foreach ($r['skills'] as $sk)
                     <tr>
                         <td class="sk">{{ $sk['label'] }}<br><span class="badge" style="margin-top:.6mm; background: {{ $sk['bg'] }}; color: {{ $sk['fg'] }};">{{ $sk['level'] }}</span></td>
