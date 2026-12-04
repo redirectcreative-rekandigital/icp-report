@@ -10,6 +10,7 @@ use App\Services\ReportDataBuilder;
 use App\Services\TermService;
 use App\Support\ReportLayout;
 use Database\Seeders\CefrReferenceSeeder;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     $this->completeSetup();
@@ -55,6 +56,18 @@ it('stays on one page with every section off and with every section on at 20 mm 
         expect(PdfReportService::pageCount($pdf))->toBe(1);
     }
 })->with([true, false]);
+
+it('creates the font cache folder when a deploy did not ship storage/', function () {
+    $dir = storage_path('framework/testing/fonts-'.uniqid());
+    config(['dompdf.options.font_dir' => $dir, 'dompdf.options.font_cache' => $dir]);
+
+    try {
+        $pdf = app(PdfReportService::class)->render(app(ReportDataBuilder::class)->build($this->e, 'a4'));
+        expect(PdfReportService::pageCount($pdf))->toBe(1)->and($dir)->toBeDirectory();
+    } finally {
+        File::deleteDirectory($dir);
+    }
+});
 
 it('shows a grey "Belum diisi" card while the grade 6 National Geographic level is empty', function () {
     $html = app(PdfReportService::class)->html(app(ReportDataBuilder::class)->build($this->e, 'a4', forPreview: true));

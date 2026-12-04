@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\File;
 use setasign\Fpdi\Fpdi;
 use setasign\Fpdi\PdfParser\StreamReader;
 
@@ -15,6 +16,9 @@ class PdfReportService
     /** @param array<string, mixed> $data from ReportDataBuilder */
     public function render(array $data): string
     {
+        // DomPDF writes its font metrics here and fails if the folder is missing (deploys skip storage/).
+        File::ensureDirectoryExists(config('dompdf.options.font_dir'));
+
         return Pdf::loadView('pdf.report', ['r' => $data, 'pdf' => true])
             ->setPaper($data['paper'] === 'a4' ? 'a4' : self::F4)
             ->setOption([
