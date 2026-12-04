@@ -97,3 +97,40 @@ Tanpa cron, pembersihan log (> 1 tahun) dan file cetak massal yang kedaluwarsa (
 
 - Uji cetak di printer sekolah dengan kertas **F4 (215 × 330 mm)**: skala **100% / Actual size**, header & footer browser dimatikan.
 - Bila printer tidak memiliki ukuran F4, tambahkan ukuran kustom 215 × 330 mm atau pakai A4 (Pengaturan → Rapor → Kertas bawaan).
+
+## 7. Deploy otomatis (GitHub Actions)
+
+Pengembangan dilakukan di branch **`develop`**. Alurnya:
+
+```
+push ke develop → tests lulus → main di-fast-forward ke commit itu → build → upload FTPS → live
+```
+
+- Kalau `tests` gagal, `main` dan website tidak berubah.
+- `main` selalu sama dengan versi yang sedang live. **Jangan commit langsung ke `main`.** Kalau `main` punya commit yang tidak ada di `develop`, deploy berhenti dengan pesan error. Gabungkan `main` ke `develop` dulu, lalu push lagi.
+- Kalau `main` diberi branch protection, izinkan GitHub Actions melakukan push ke `main`. Tanpa izin itu, langkah fast-forward akan ditolak.
+- Deploy manual dari **Actions → deploy → Run workflow**:
+  - pilih branch `develop` untuk menjalankan alur yang sama;
+  - pilih branch `main` untuk mendeploy ulang `main` apa adanya, misalnya untuk rollback setelah `main` dikembalikan ke commit lama.
+
+Workflow `.github/workflows/deploy.yml` membangun aplikasi (`composer install --no-dev`, `npm run build`), lalu mengunggah file yang berubah ke hosting lewat **FTPS**.
+
+**Tidak pernah diunggah atau ditimpa:** `.env`, `storage/`, `bootstrap/cache/`, `public/storage`, `tests/`, `docs/`, dan file `*.xlsx`. Setelah unggah, cache Laravel lama (`bootstrap/cache/config.php`, `routes-v7.php`, `events.php`, `packages.php`, `services.php`) dihapus supaya kode baru langsung terbaca.
+
+### Persiapan sekali saja
+
+1. **cPanel → FTP Accounts**: buat akun FTP khusus, mis. `deploy@sdmuhwonorejo.com`, dengan **Directory** `icp-app` (yaitu `/home/<user>/icp-app`).
+2. **GitHub → Settings → Secrets and variables → Actions → New repository secret**:
+   | Secret | Isi |
+   |---|---|
+   | `FTP_SERVER` | host FTP, mis. `ftp.sdmuhwonorejo.com` atau `sdmuhwonorejo.com` |
+   | `FTP_USERNAME` | mis. `deploy@sdmuhwonorejo.com` |
+   | `FTP_PASSWORD` | kata sandi akun FTP tadi |
+3. *(Opsional)* Kalau memakai akun FTP utama cPanel (root = home), buat **variable** `FTP_SERVER_DIR` = `icp-app/`.
+
+Deploy pertama mengunggah semua file, termasuk `vendor/`, jadi bisa memakan waktu cukup lama. Deploy berikutnya hanya mengunggah file yang berubah. Daftarnya dicatat di `~/icp-app/.ftp-deploy-sync-state.json` (jangan dihapus).
+
+### Yang tetap manual
+
+- **Migrasi database**: kalau ada migrasi baru, ikuti §4 langkah 4 (`/install?token=…` → **Perbarui database**). Unduh cadangan dulu.
+- Kalau sertifikat FTPS hosting tidak valid dan deploy gagal di langkah koneksi, perbaiki SSL/hostname FTP di hosting. Jangan menonaktifkan verifikasi sertifikat.

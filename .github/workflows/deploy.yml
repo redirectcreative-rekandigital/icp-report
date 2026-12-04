@@ -1,0 +1,146 @@
+# Deploy otomatis ke shared hosting cPanel (icp.sdmuhwonorejo.com) lewat FTPS.
+#
+# Alur: push ke develop → tests lulus → main di-fast-forward ke commit itu → build → upload.
+# main = cermin versi yang sedang live. Jangan commit langsung ke main.
+#
+# Manual (Actions → deploy → Run workflow):
+#   - pilih branch develop → sama seperti alur otomatis;
+#   - pilih branch main    → deploy ulang main apa adanya (mis. setelah rollback).
+# Panduan & daftar secret: docs/DEPLOY.md §7.
+#
+# Yang TIDAK pernah diunggah/ditimpa: .env, storage/, bootstrap/cache/, public/storage.
+# Migrasi database tetap manual lewat /install (docs/DEPLOY.md §4 langkah 4).
+
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write # untuk fast-forward branch main
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push')
+      || (github.event_name == 'workflow_dispatch'
+        && (github.ref_name == 'develop' || github.ref_name == 'main'))
+    runs-on: ubuntu-latest
+    env:
+      # Folder tujuan relatif terhadap root akun FTP. Akun FTP khusus yang
+      # home-nya ~/icp-app → "./" (bawaan). Akun FTP utama cPanel → "icp-app/".
+      SERVER_DIR: ${{ vars.FTP_SERVER_DIR || './' }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      PROMOTE: ${{ github.event_name == 'workflow_run' || github.ref_name == 'develop' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          fetch-depth: 0
+
+      - name: Fast-forward main ke commit develop yang lulus test
+        if: env.PROMOTE == 'true'
+        run: |
+          git fetch origin main
+          MAIN=$(git rev-parse origin/main)
+          if [ "$MAIN" = "$DEPLOY_SHA" ]; then
+            echo "main sudah di $DEPLOY_SHA."
+          elif git merge-base --is-ancestor "$DEPLOY_SHA" "$MAIN"; then
+            echo "::error::Commit $DEPLOY_SHA lebih lama dari main ($MAIN). Deploy dilewati agar website tidak mundur."
+            exit 1
+          elif git merge-base --is-ancestor "$MAIN" "$DEPLOY_SHA"; then
+            git push origin "$DEPLOY_SHA:refs/heads/main"
+            echo "main → $DEPLOY_SHA"
+          else
+            echo "::error::main punya commit yang tidak ada di develop. Gabungkan main ke develop dulu, lalu push develop lagi."
+            exit 1
+          fi
+
+      - name: Setup PHP (sama dengan hosting)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          extensions: mbstring, intl, gd, zip, bcmath, fileinfo, pdo_mysql
+          coverage: none
+
+      - name: Install PHP dependencies (produksi)
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload ke hosting (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          server-dir: ${{ env.SERVER_DIR }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .env
+            .env.*
+            storage/**
+            bootstrap/cache/**
+            public/storage
+            public/storage/**
+            public/hot
+            tests/**
+            docs/**
+            .github/**
+            resources/js/**
+            *.xlsx
+            *.md
+            .editorconfig
+            .npmrc
+            .prettierrc
+            .prettierignore
+            components.json
+            eslint.config.js
+            package.json
+            package-lock.json
+            phpunit.xml
+            pint.json
+            tsconfig.json
+            vite.config.ts
+            vitest.config.ts
+
+      - name: Hapus cache Laravel lama di server
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sudo apt-get install -y -qq lftp > /dev/null
+          lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set net:max-retries 2;
+            cd '$SERVER_DIR';
+            rm -f bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php bootstrap/cache/packages.php bootstrap/cache/services.php;
+            bye"
