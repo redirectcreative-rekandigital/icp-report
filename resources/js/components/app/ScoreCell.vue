@@ -73,7 +73,8 @@ const debounced = useDebounceFn(commit, 800);
 
 function onInput(e: Event): void {
     const el = e.target as HTMLInputElement;
-    const cleaned = el.value.replace(/[^0-9.,-]/g, '').slice(0, 4);
+    // One character longer than "12,5", so "12,35" is rejected instead of silently cut.
+    const cleaned = el.value.replace(/[^0-9.,-]/g, '').slice(0, 5);
 
     if (cleaned !== el.value) {
         el.value = cleaned;
@@ -143,7 +144,7 @@ defineExpose({ focus: () => input.value?.focus() });
                     type="text"
                     inputmode="decimal"
                     autocomplete="off"
-                    maxlength="4"
+                    maxlength="5"
                     :readonly="locked"
                     :data-cell="cell"
                     :aria-label="label"

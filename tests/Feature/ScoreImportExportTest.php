@@ -85,7 +85,7 @@ it('imports new scores, keeps existing ones without "Timpa", and reports errors'
         [1, '5006', 'Wulan Sari', '12,5', 14, 13, 15, 'Good job'],   // new scores
         [2, '5001', 'Kevin Wijaya', 16, '', '', '', ''],               // differs from 15 → kept (warning)
         [3, '5002', 'Laras', 'lima belas', '', '', '', ''],           // not a number
-        [4, '5007', 'Yusuf Ramadhan', 26, '', 12.3, '', ''],                    // > 25, not .5
+        [4, '5007', 'Yusuf Ramadhan', 26, '', 12.35, '', ''],                   // > 25, two decimals
         [5, '6010', 'Nobody', 10, 10, 10, 10, ''],                     // not in class
     ];
     $this->post('/impor/nilai/pratinjau', ['file' => sheetUpload($rows), 'classroom_id' => $this->c5a->id])->assertRedirect('/impor');
@@ -97,7 +97,7 @@ it('imports new scores, keeps existing ones without "Timpa", and reports errors'
         ->where('preview.rows.0.changes', ['Listening – → 12,5', 'Reading – → 14', 'Writing – → 13', 'Speaking – → 15', 'Komentar – → "Good job"'])
         ->where('preview.rows.1.status', 'warning')
         ->where('preview.rows.2.messages.0', "Baris 6: Listening 'lima belas' bukan angka.")
-        ->where('preview.rows.3.messages', ['Baris 7: Listening 26 harus antara 5 dan 25.', 'Baris 7: Writing 12,3 harus bulat atau kelipatan 0,5.'])
+        ->where('preview.rows.3.messages', ['Baris 7: Listening 26 harus antara 5 dan 25.', 'Baris 7: Writing 12,35 maksimal 1 angka di belakang koma.'])
         ->where('preview.rows.4.messages.0', 'Baris 8: NIPD 6010 tidak terdaftar di kelas 5A.')
         ->where('preview.summary.importable', 1)
         ->missing('preview.rows.0.set'));

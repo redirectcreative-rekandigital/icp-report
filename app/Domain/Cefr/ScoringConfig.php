@@ -15,6 +15,14 @@ final class ScoringConfig
 
     public const MAX = 25.0;
 
+    /** Decimal places allowed in scores and thresholds (matches the decimal(4,1) columns). */
+    public const DECIMALS = 1;
+
+    public static function fitsPrecision(float $value): bool
+    {
+        return round($value, self::DECIMALS) === $value;
+    }
+
     public function __construct(
         public readonly float $intermediate,
         public readonly float $advanced,

@@ -48,9 +48,17 @@ it('validates the thresholds', function (array $input, string $field) {
     'advanced not above intermediate' => [['intermediate' => 15, 'advanced' => 15], 'advanced'],
     'over 25' => [['intermediate' => 13, 'advanced' => 26], 'advanced'],
     'no room for Beginner' => [['intermediate' => 5, 'advanced' => 20], 'intermediate'],
-    'not a .5 step' => [['intermediate' => 13.3, 'advanced' => 20], 'intermediate'],
+    'two decimals' => [['intermediate' => 13.35, 'advanced' => 20], 'intermediate'],
     'missing' => [['advanced' => 20], 'intermediate'],
 ]);
+
+it('accepts one-decimal thresholds', function () {
+    $this->withPinSession()->put("/pengaturan/penilaian/{$this->g4->id}", ['intermediate' => 13.3, 'advanced' => 19.7])
+        ->assertSessionHasNoErrors();
+
+    $c = $this->g4->fresh();
+    expect((float) $c->min_intermediate)->toBe(13.3)->and((float) $c->min_advanced)->toBe(19.7);
+});
 
 it('previews which draft students change band', function () {
     $class = Classroom::create(['term_id' => $this->term->id, 'grade' => 4, 'name' => '4A']);

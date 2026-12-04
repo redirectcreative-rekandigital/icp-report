@@ -10,6 +10,8 @@
           "expected": { "level": { "listening": "Intermediate", "reading": "Intermediate", "writing": "Intermediate", "speaking": "Beginner" }, "total": 51.5, "overall_level": "Beginner", "strongest": "listening" } },
         { "name": "total 52 is Intermediate", "scores": { "listening": 13, "reading": 13, "writing": 13, "speaking": 13 },
           "expected": { "level": { "listening": "Intermediate", "reading": "Intermediate", "writing": "Intermediate", "speaking": "Intermediate" }, "total": 52, "overall_level": "Intermediate", "strongest": "listening" } },
+        { "name": "one-decimal scores totalling exactly 52 are not lost to float error", "scores": { "listening": 12, "reading": 12.4, "writing": 13.7, "speaking": 13.9 },
+          "expected": { "level": { "listening": "Beginner", "reading": "Beginner", "writing": "Intermediate", "speaking": "Intermediate" }, "total": 52, "overall_level": "Intermediate", "strongest": "speaking" } },
         { "name": "total 80 is Advanced", "scores": { "listening": 25, "reading": 20, "writing": 15, "speaking": 20 },
           "expected": { "level": { "listening": "Advanced", "reading": "Advanced", "writing": "Intermediate", "speaking": "Advanced" }, "total": 80, "overall_level": "Advanced", "strongest": "listening" } },
         { "name": "total 79.5 is Intermediate", "scores": { "listening": 25, "reading": 20, "writing": 14.5, "speaking": 20 },

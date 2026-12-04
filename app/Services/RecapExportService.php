@@ -272,7 +272,7 @@ class RecapExportService
             $v->setType(DataValidation::TYPE_DECIMAL)->setOperator(DataValidation::OPERATOR_BETWEEN)
                 ->setFormula1((string) ScoringConfig::MIN)->setFormula2((string) ScoringConfig::MAX)
                 ->setAllowBlank(true)->setShowErrorMessage(true)
-                ->setErrorTitle('Nilai tidak valid')->setError('Nilai harus 5–25 (kelipatan 0,5).');
+                ->setErrorTitle('Nilai tidak valid')->setError('Nilai harus 5–25 (maks. 1 angka di belakang koma).');
             $sheet->setDataValidation("{$col}4:{$col}{$last}", $v);
         }
         if ($natgeo) {

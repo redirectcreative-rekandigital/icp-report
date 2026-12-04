@@ -82,10 +82,10 @@ Halaman **Semua kelas** (`/kelas`):
 | `Esc` | Batalkan perubahan sel (kembali ke nilai tersimpan) |
 | `Delete` / kosongkan | Nilai dikosongkan (null) |
 | Tempel (Ctrl+V) blok dari Excel | Mengisi sel mulai dari sel aktif ke kanan/bawah; tiap sel divalidasi; konfirmasi bila menimpa > 1 sel berisi: "Tempel 24 nilai dan timpa 6 nilai yang ada?" |
-| Nilai tidak valid | Border merah + ikon ⚠ + tooltip: "Nilai harus 0–20 (kelipatan 0,5)". Tidak dikirim ke server; level tidak berubah |
+| Nilai tidak valid | Border merah + ikon ⚠ + tooltip: "Nilai harus 5–25 (maks. 1 angka di belakang koma)". Tidak dikirim ke server; level tidak berubah |
 | Valid | Badge level di baris itu beranimasi ("pop" 200 ms) bila levelnya berubah |
 
-Normalisasi: `12,5` → `12.5`; `"015"` → `15`; `12.25` → ditolak; ditampilkan dengan format lokal Indonesia (`12,5`).
+Normalisasi: `12,5` → `12.5`; `"015"` → `15`; `12,3` → diterima; `12.25` → ditolak (maks. 1 desimal); ditampilkan dengan format lokal Indonesia (`12,5`).
 
 ### 4.3 Autosave
 - Dipicu saat sel kehilangan fokus **atau** 800 ms setelah berhenti mengetik (debounce) — mana yang lebih dulu, dengan nilai valid yang berbeda dari nilai tersimpan.

@@ -127,14 +127,14 @@ const step2Errors = computed<Record<string, string>>(() => {
     const a = parseScore(form.advanced);
 
     if (!i.ok || i.value === null) {
-        e.intermediate = 'Isi angka 5–25 (boleh ,5).';
+        e.intermediate = 'Isi angka 5–25 (maks. 1 angka di belakang koma).';
     } else if (i.value <= 5) {
         e.intermediate =
             'Batas Intermediate harus lebih dari 5, supaya level Beginner tetap ada.';
     }
 
     if (!a.ok || a.value === null) {
-        e.advanced = 'Isi angka 5–25 (boleh ,5).';
+        e.advanced = 'Isi angka 5–25 (maks. 1 angka di belakang koma).';
     } else if (i.ok && i.value !== null && a.value <= i.value) {
         e.advanced =
             'Batas Advanced harus lebih besar dari batas Intermediate.';

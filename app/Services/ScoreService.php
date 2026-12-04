@@ -175,8 +175,8 @@ class ScoreService
             throw ValidationException::withMessages(['value' => "Nilai {$label} harus antara {$min} dan {$max}."]);
         }
 
-        if (fmod($number * 2, 1.0) !== 0.0) {
-            throw ValidationException::withMessages(['value' => "Nilai {$label} harus bulat atau kelipatan 0,5."]);
+        if (! ScoringConfig::fitsPrecision($number)) {
+            throw ValidationException::withMessages(['value' => "Nilai {$label} maksimal 1 angka di belakang koma."]);
         }
 
         return $number;

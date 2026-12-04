@@ -95,7 +95,7 @@ Template diunduh dari halaman Impor; template nilai berisi validasi data Excel (
 | Kelas tidak ada | "Baris 15: Kelas '5C' tidak ada di periode 2026/2027 Semester 1." |
 | Nilai bukan angka | "Baris 20: Listening 'lima belas' bukan angka." |
 | Nilai di luar rentang | "Baris 21: Reading 22 melebihi nilai maksimum 20." |
-| Bukan kelipatan 0,5 | "Baris 22: Writing 12,3 harus bulat atau kelipatan 0,5." |
+| Lebih dari 1 desimal | "Baris 22: Writing 12,35 maksimal 1 angka di belakang koma." |
 | Siswa tidak terdaftar di kelas | "Baris 25: NIS 6010 tidak terdaftar di kelas 6A." |
 | Kelas sudah final | Seluruh impor nilai ditolak: "Kelas 5A sudah final. Batalkan finalisasi untuk mengimpor nilai." |
 | File rusak/terenkripsi | "File tidak dapat dibaca. Pastikan file Excel tidak dikunci kata sandi." |

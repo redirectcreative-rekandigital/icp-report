@@ -30,6 +30,9 @@ final class CefrCalculator
             return new StudentResult($level, null, null, null);
         }
 
+        // Summing one-decimal scores drifts (51.999…), which would drop a student below a threshold.
+        $total = round($total, ScoringConfig::DECIMALS);
+
         return new StudentResult($level, $total, self::levelFor($config, $total / 4), self::strongest($scores));
     }
 

@@ -43,6 +43,11 @@ export const SKILL_LABEL: Record<Skill, string> = {
 export const SCORE_MIN = 5;
 export const SCORE_MAX = 25;
 
+/** Rounds to the one decimal allowed in scores (mirrors ScoringConfig::DECIMALS). */
+export function roundScore(value: number): number {
+    return Math.round(value * 10) / 10;
+}
+
 export function levelFor(config: ScoringConfig, score: number): Band {
     if (score >= config.advanced) {
         return 'Advanced';
@@ -70,6 +75,9 @@ export function calculate(
     if (!complete) {
         return { level, total: null, overall_level: null, strongest: null };
     }
+
+    // Summing one-decimal scores drifts (51.999…), which would drop a student below a threshold.
+    total = roundScore(total);
 
     return {
         level,
@@ -149,11 +157,11 @@ export function reportComment(
     return text;
 }
 
-const RANGE_ERROR = `Nilai harus ${SCORE_MIN}–${SCORE_MAX} (kelipatan 0,5)`;
+const RANGE_ERROR = `Nilai harus ${SCORE_MIN}–${SCORE_MAX} (maks. 1 angka di belakang koma)`;
 
 /**
  * Parses what a teacher typed into a score cell (PRD-04 §4.2):
- * "12,5" → 12.5, "015" → 15, "" → null; rejects text, < 5, > 25 and non-0.5 steps.
+ * "12,5" → 12.5, "015" → 15, "" → null; rejects text, < 5, > 25 and more than one decimal.
  */
 export function parseScore(
     input: string,
@@ -170,11 +178,7 @@ export function parseScore(
 
     const value = Number(text);
 
-    if (
-        value < SCORE_MIN ||
-        value > SCORE_MAX ||
-        Math.round(value * 2) !== value * 2
-    ) {
+    if (value < SCORE_MIN || value > SCORE_MAX || roundScore(value) !== value) {
         return { ok: false, error: RANGE_ERROR };
     }
 

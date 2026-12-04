@@ -33,6 +33,8 @@ describe('parseScore', () => {
         ['15', 15],
         ['12,5', 12.5],
         ['12.5', 12.5],
+        ['12,3', 12.3],
+        ['24.9', 24.9],
         ['015', 15],
         [' 5 ', 5],
         ['25', 25],
@@ -41,7 +43,7 @@ describe('parseScore', () => {
         expect(parseScore(input)).toEqual({ ok: true, value });
     });
 
-    it.each(['26', '4.5', '0', '-1', 'abc', '12,3', '12.25', '1e1'])(
+    it.each(['26', '4.5', '0', '-1', 'abc', '12,35', '12.25', '1e1'])(
         'rejects %s',
         (input) => {
             expect(parseScore(input).ok).toBe(false);

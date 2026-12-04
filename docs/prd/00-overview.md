@@ -54,7 +54,7 @@ Excel bekerja, tetapi punya keterbatasan: satu file per periode, rawan rumus ter
 - Akses dengan **satu PIN sekolah 4 digit** (tanpa akun/login), setup awal, kode pemulihan.
 - Data master: tahun ajaran, semester (periode), kelas (3A, 3B, …), wali kelas & guru bahasa Inggris per kelas, siswa.
 - **Impor** siswa dan nilai dari Excel; **ekspor** rekap nilai ke Excel.
-- **Input nilai total per skill** (0–20; kelipatan 0,5) dalam tabel ala spreadsheet dengan autosave.
+- **Input nilai total per skill** (5–25; maks. 1 desimal) dalam tabel ala spreadsheet dengan autosave.
 - Mesin hitung CEFR (persentase, level per skill, overall berbobot, status terhadap level harapan, skill terkuat) — logika sama dengan Excel.
 - Komentar guru (opsional) dengan komentar otomatis sebagai bawaan.
 - **Finalisasi** kelas (mengunci nilai & level) dan **Batalkan Finalisasi** (membuka kunci dengan alasan + PIN).
@@ -133,7 +133,7 @@ Header menampilkan **periode aktif** (mis. "2026/2027 • Semester 1") dan tombo
 
 ## 7. Aturan bisnis inti (ringkas — detail di PRD-04)
 
-- Skor per skill 0–20 (kelipatan 0,5). Maksimum skor dapat diubah per periode/kelas di Pengaturan.
+- Skor per skill 5–25 (maksimal 1 angka di belakang koma).
 - Persentase = skor ÷ maksimum × 100.
 - Level = level tertinggi yang ambang batasnya ≤ persentase, menurut tabel **kelas (3–6)** siswa.
 - Overall = rata-rata berbobot 4 persentase (bawaan 25% masing-masing), **hanya jika keempat skor terisi**.

@@ -72,8 +72,13 @@ it('rejects invalid scores with clear messages', function (mixed $value, string 
     [4.5, 'Nilai Listening harus antara 5 dan 25.'],
     [-1, 'Nilai Listening harus antara 5 dan 25.'],
     ['abc', "Listening 'abc' bukan angka."],
-    [12.3, 'Nilai Listening harus bulat atau kelipatan 0,5.'],
+    [12.35, 'Nilai Listening maksimal 1 angka di belakang koma.'],
 ]);
+
+it('accepts any one-decimal score, with a comma or a dot', function () {
+    patchScore($this, 'listening', '12,3', 0)->assertOk()->assertJsonPath('scores.listening', 12.3);
+    patchScore($this, 'listening', 17.8, 1)->assertOk()->assertJsonPath('scores.listening', 17.8);
+});
 
 it('accepts 12.5 and clears with null', function () {
     patchScore($this, 'listening', 12.5, 0)->assertOk()->assertJsonPath('scores.listening', 12.5);

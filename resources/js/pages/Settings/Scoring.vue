@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { withPin } from '@/composables/usePinConfirm';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
-import { formatScore, SCORE_MAX, SCORE_MIN } from '@/lib/cefr';
+import { formatScore, roundScore, SCORE_MAX, SCORE_MIN } from '@/lib/cefr';
 import type { Band, ScoringConfig } from '@/lib/cefr';
 import { ApiError, http } from '@/lib/http';
 import { cn } from '@/lib/utils';
@@ -65,23 +65,24 @@ watch(
 const ranges = computed(() => {
     const i = Number(form.intermediate) || 0;
     const a = Number(form.advanced) || 0;
-    const below = (v: number) => formatScore(v - 0.5);
+    const below = (v: number) => formatScore(roundScore(v - 0.1));
+    const times4 = (v: number) => roundScore(v * 4);
 
     return [
         {
             band: 'Beginner' as Band,
             skill: `${SCORE_MIN} – ${below(i)}`,
-            total: `${SCORE_MIN * 4} – ${below(i * 4)}`,
+            total: `${SCORE_MIN * 4} – ${below(times4(i))}`,
         },
         {
             band: 'Intermediate' as Band,
             skill: `${formatScore(i)} – ${below(a)}`,
-            total: `${formatScore(i * 4)} – ${below(a * 4)}`,
+            total: `${formatScore(times4(i))} – ${below(times4(a))}`,
         },
         {
             band: 'Advanced' as Band,
             skill: `${formatScore(a)} – ${SCORE_MAX}`,
-            total: `${formatScore(a * 4)} – ${SCORE_MAX * 4}`,
+            total: `${formatScore(times4(a))} – ${SCORE_MAX * 4}`,
         },
     ];
 });
@@ -214,7 +215,7 @@ function save(): void {
                                 type="number"
                                 :min="SCORE_MIN"
                                 :max="SCORE_MAX"
-                                step="0.5"
+                                step="0.1"
                                 class="tabular-nums"
                                 aria-label="Batas minimum Intermediate"
                                 :aria-invalid="!!form.errors.intermediate"
@@ -232,7 +233,7 @@ function save(): void {
                                 type="number"
                                 :min="SCORE_MIN"
                                 :max="SCORE_MAX"
-                                step="0.5"
+                                step="0.1"
                                 class="tabular-nums"
                                 aria-label="Batas minimum Advanced"
                                 :aria-invalid="!!form.errors.advanced"

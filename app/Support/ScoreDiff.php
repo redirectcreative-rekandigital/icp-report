@@ -9,7 +9,7 @@ use App\Models\Score;
 /**
  * Compares file values with stored scores (PRD-03 §5.2–5.3):
  * blank = keep; "-" = clear (only with "Timpa"); existing different values are only replaced
- * with "Timpa"; numbers accept "12,5"/"12.5", must be 5–25 and whole or .5;
+ * with "Timpa"; numbers accept "12,5"/"12.5", must be 5–25 with at most 1 decimal;
  * natgeo (grade 6 only) must be a National Geographic sub-level: Pre-A1, A1.1 … B2.3.
  */
 class ScoreDiff
@@ -97,8 +97,8 @@ class ScoreDiff
 
                     continue;
                 }
-                if (fmod($new * 2, 1.0) !== 0.0) {
-                    $out['errors'][] = "{$where}: {$label} {$shown} harus bulat atau kelipatan 0,5.";
+                if (! ScoringConfig::fitsPrecision($new)) {
+                    $out['errors'][] = "{$where}: {$label} {$shown} maksimal 1 angka di belakang koma.";
 
                     continue;
                 }

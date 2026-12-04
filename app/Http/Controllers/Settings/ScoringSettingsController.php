@@ -95,7 +95,7 @@ class ScoringSettingsController extends Controller
     /** Also used by the setup wizard. @return array{min_intermediate: float, min_advanced: float} */
     public static function validatedThresholds(Request $request): array
     {
-        $range = ['required', 'numeric', 'min:'.Config::MIN, 'max:'.Config::MAX, 'multiple_of:0.5'];
+        $range = ['required', 'numeric', 'min:'.Config::MIN, 'max:'.Config::MAX, 'decimal:0,'.Config::DECIMALS];
         $data = $request->validate([
             'intermediate' => $range,
             'advanced' => $range,
@@ -103,7 +103,7 @@ class ScoringSettingsController extends Controller
             '*.required' => 'Batas wajib diisi.',
             '*.min' => 'Batas harus antara 5 dan 25.',
             '*.max' => 'Batas harus antara 5 dan 25.',
-            '*.multiple_of' => 'Batas harus bulat atau kelipatan 0,5.',
+            '*.decimal' => 'Batas maksimal 1 angka di belakang koma.',
         ]);
 
         $intermediate = (float) $data['intermediate'];
