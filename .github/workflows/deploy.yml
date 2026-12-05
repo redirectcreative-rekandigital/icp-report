@@ -1,6 +1,8 @@
-# Deploy otomatis ke shared hosting cPanel (icp.sdmuhwonorejo.com) lewat FTPS.
+# Deploy otomatis ke shared hosting cPanel (icp.sdmuhwonorejo.com).
 #
-# Alur: push ke develop → tests lulus → main di-fast-forward ke commit itu → build → upload.
+# Alur: push ke develop → tests lulus → main di-fast-forward ke commit itu → build →
+#       kemas jadi satu zip → upload zip lewat FTPS → ekstraktor PHP sekali pakai
+#       (nama & token acak per run) mengekstrak zip di server → file sementara dihapus.
 # main = cermin versi yang sedang live. Jangan commit langsung ke main.
 #
 # Manual (Actions → deploy → Run workflow):
@@ -40,6 +42,8 @@ jobs:
       # Folder tujuan relatif terhadap root akun FTP. Akun FTP khusus yang
       # home-nya ~/icp-app → "./" (bawaan). Akun FTP utama cPanel → "icp-app/".
       SERVER_DIR: ${{ vars.FTP_SERVER_DIR || './' }}
+      # Alamat website (document root = public/ aplikasi), untuk memanggil ekstraktor.
+      APP_URL: ${{ vars.APP_URL || 'https://icp.sdmuhwonorejo.com' }}
       DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       PROMOTE: ${{ github.event_name == 'workflow_run' || github.ref_name == 'develop' }}
 
@@ -90,57 +94,77 @@ jobs:
           npm ci
           npm run build
 
-      - name: Upload ke hosting (FTPS)
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          server-dir: ${{ env.SERVER_DIR }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .env
-            .env.*
-            storage/**
-            bootstrap/cache/**
-            public/storage
-            public/storage/**
-            public/hot
-            tests/**
-            docs/**
-            .github/**
-            resources/js/**
-            *.xlsx
-            *.md
-            .editorconfig
-            .npmrc
-            .prettierrc
-            .prettierignore
-            components.json
-            eslint.config.js
-            package.json
-            package-lock.json
-            phpunit.xml
-            pint.json
-            tsconfig.json
-            vite.config.ts
-            vitest.config.ts
 
-      - name: Hapus cache Laravel lama di server
+      # Satu file zip jauh lebih andal daripada ribuan upload FTP per file
+      # (deploy per file sebelumnya putus di tengah setelah 1–3 jam).
+      - name: Kemas rilis (zip)
+        run: |
+          zip -qr -9 -D "$RUNNER_TEMP/release.zip" . \
+            -x '.git/*' '*/.git/*' 'node_modules/*' \
+               '.env' '.env.*' 'storage/*' 'bootstrap/cache/*' \
+               'public/storage' 'public/storage/*' 'public/hot' \
+               'tests/*' 'docs/*' '.github/*' 'resources/js/*' \
+               '*.xlsx' '*.md' '.editorconfig' '.npmrc' '.prettierrc' '.prettierignore' \
+               '.gitattributes' '.gitignore' 'components.json' 'eslint.config.js' \
+               'package.json' 'package-lock.json' 'phpunit.xml' 'pint.json' \
+               'tsconfig.json' 'vite.config.ts' 'vitest.config.ts'
+          ls -lh "$RUNNER_TEMP/release.zip"
+          unzip -l "$RUNNER_TEMP/release.zip" | tail -1
+
+      - name: Siapkan ekstraktor sekali pakai
+        run: |
+          TOKEN=$(openssl rand -hex 32)
+          NAME="_deploy_$(openssl rand -hex 12).php"
+          echo "::add-mask::$TOKEN"
+          echo "::add-mask::$NAME"
+          sed "s/__DEPLOY_TOKEN__/$TOKEN/" .github/deploy/extract.php > "$RUNNER_TEMP/extract.php"
+          echo "DEPLOY_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          echo "EXTRACTOR=$NAME" >> "$GITHUB_ENV"
+          sudo apt-get install -y -qq lftp > /dev/null
+
+      - name: Upload zip & ekstraktor (FTPS)
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
-          sudo apt-get install -y -qq lftp > /dev/null
+          test -n "$FTP_SERVER" -a -n "$FTP_USERNAME" -a -n "$LFTP_PASSWORD" || { echo "::error::Secret FTP_SERVER / FTP_USERNAME / FTP_PASSWORD belum diisi."; exit 1; }
           lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
-            set net:max-retries 2;
+            set net:timeout 30;
+            set net:max-retries 8;
+            set net:reconnect-interval-base 5;
             cd '$SERVER_DIR';
-            rm -f bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php bootstrap/cache/packages.php bootstrap/cache/services.php;
+            put -c '$RUNNER_TEMP/release.zip' -o .deploy-release.zip;
+            put '$RUNNER_TEMP/extract.php' -o 'public/$EXTRACTOR';
             bye"
+
+      - name: Ekstrak di server
+        run: |
+          OUT=$(curl -sS --max-time 600 -X POST \
+            -H "X-Deploy-Token: $DEPLOY_TOKEN" -w '\nHTTP %{http_code}' \
+            "${APP_URL%/}/$EXTRACTOR")
+          echo "$OUT"
+          echo "$OUT" | grep -q '^OK ' || { echo "::error::Ekstrak di server gagal."; exit 1; }
+
+      - name: Bersihkan file sementara di server
+        if: always() && env.EXTRACTOR != ''
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set net:max-retries 3;
+            cd '$SERVER_DIR';
+            rm -f 'public/$EXTRACTOR' .deploy-release.zip;
+            bye" || true
+
+      - name: Cek website
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${APP_URL%/}/pin")
+          echo "GET /pin → $code"
+          test "$code" = 200
